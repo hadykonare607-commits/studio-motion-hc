@@ -27,6 +27,73 @@ import {
 import { exportStudioSourceZip } from '@/src/utils/projectExporter';
 
 const STORAGE_KEY = 'studio_motion_hc_saved_v1';
+const AUTOSAVE_KEY = 'studio_motion_hc_autosave_v1';
+const AUTOSAVE_DELAY_MS = 500;
+
+interface AutosaveEnvelope {
+  version: 1;
+  savedAt: number;
+  project: StudioProject;
+  lostBlobMedia?: boolean;
+}
+
+function isBlobUrl(url: string | null | undefined): boolean {
+  return typeof url === 'string' && url.startsWith('blob:');
+}
+
+/** Retire les URLs `blob:` mortes après rechargement (voix/musique/SFX importés) avant persistance. */
+function stripDeadBlobUrls(project: StudioProject): { project: StudioProject; stripped: boolean } {
+  const mix = project.audioMix;
+  if (!mix) return { project, stripped: false };
+  let stripped = false;
+  const nextMix: StudioProject['audioMix'] = { ...mix };
+
+  if (isBlobUrl(nextMix.customMusicUrl)) {
+    nextMix.customMusicUrl = null;
+    nextMix.customMusicName = null;
+    stripped = true;
+  }
+  if (nextMix.musicSource === 'custom' && !nextMix.customMusicUrl) {
+    nextMix.musicSource = 'preset';
+  }
+  if (isBlobUrl(nextMix.voiceUrl)) {
+    nextMix.voiceUrl = null;
+    stripped = true;
+  }
+  if (nextMix.voiceClips?.some((clip) => isBlobUrl(clip.audioUrl))) {
+    nextMix.voiceClips = nextMix.voiceClips.filter((clip) => !isBlobUrl(clip.audioUrl));
+    stripped = true;
+  }
+  if (nextMix.customSfxEvents?.some((ev) => isBlobUrl(ev.audioUrl))) {
+    nextMix.customSfxEvents = nextMix.customSfxEvents.filter((ev) => !isBlobUrl(ev.audioUrl));
+    stripped = true;
+  }
+
+  return stripped ? { project: { ...project, audioMix: nextMix }, stripped: true } : { project, stripped: false };
+}
+
+function loadAutosavedProject(): { project: StudioProject; lostBlobMedia: boolean } | null {
+  try {
+    const raw = localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AutosaveEnvelope> | null;
+    const saved = parsed?.project;
+    if (!saved || typeof saved !== 'object' || typeof saved.styleId !== 'string') return null;
+    if (!VIDEO_STYLES.some((style) => style.id === saved.styleId)) return null;
+
+    const base = getDefaultPresetForStyle(saved.styleId);
+    const project: StudioProject = {
+      ...base,
+      ...saved,
+      styleId: base.styleId,
+      audioMix: { ...DEFAULT_AUDIO_MIX, ...base.audioMix, ...(saved.audioMix ?? {}) },
+    };
+    return { project, lostBlobMedia: Boolean(parsed?.lostBlobMedia) };
+  } catch (err) {
+    console.warn('[Studio Motion HC] Autosave illisible, démarrage sur le preset par défaut.', err);
+    return null;
+  }
+}
 
 function formatTimecode(sec: number): string {
   const clamped = Math.max(0, sec);
@@ -65,25 +132,40 @@ async function triggerBlobDownload(blob: Blob, filename: string): Promise<void> 
 }
 
 export default function App() {
-  const [workspacesByStyle, setWorkspacesByStyle] = useState<Partial<Record<VideoStyleId, StudioProject>>>(() => ({
-    'djida-boutique': getDefaultPresetForStyle('djida-boutique'),
-    'djida-store': getDefaultPresetForStyle('djida-store'),
-    'renaitre-association': getDefaultPresetForStyle('renaitre-association'),
-    'cabinet-hc': getDefaultPresetForStyle('cabinet-hc'),
-    'agence-showcase': getDefaultPresetForStyle('agence-showcase'),
-    'troiscoups-ui': getDefaultPresetForStyle('troiscoups-ui'),
-  }));
-  const [project, setProject] = useState<StudioProject>(() =>
-    getDefaultPresetForStyle('djida-boutique')
+  const [autosaveBoot] = useState(() => loadAutosavedProject());
+  const [workspacesByStyle, setWorkspacesByStyle] = useState<Partial<Record<VideoStyleId, StudioProject>>>(() => {
+    const initial: Partial<Record<VideoStyleId, StudioProject>> = {
+      'djida-boutique': getDefaultPresetForStyle('djida-boutique'),
+      'djida-store': getDefaultPresetForStyle('djida-store'),
+      'renaitre-association': getDefaultPresetForStyle('renaitre-association'),
+      'cabinet-hc': getDefaultPresetForStyle('cabinet-hc'),
+      'agence-showcase': getDefaultPresetForStyle('agence-showcase'),
+      'troiscoups-ui': getDefaultPresetForStyle('troiscoups-ui'),
+    };
+    if (autosaveBoot) initial[autosaveBoot.project.styleId] = autosaveBoot.project;
+    return initial;
+  });
+  const [project, setProject] = useState<StudioProject>(
+    () => autosaveBoot?.project ?? getDefaultPresetForStyle('djida-boutique')
   );
   const [savedProjects, setSavedProjects] = useState<StudioProject[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as StudioProject[]) : [];
-    } catch {
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as StudioProject[];
+      return Array.isArray(parsed) ? parsed.map((p) => stripDeadBlobUrls(p).project) : [];
+    } catch (err) {
+      console.warn('[Studio Motion HC] Projets sauvegardés illisibles.', err);
       return [];
     }
   });
+  const [autosaveError, setAutosaveError] = useState<string | null>(null);
+  const [savedError, setSavedError] = useState<string | null>(null);
+  const [storageNotice, setStorageNotice] = useState<string | null>(() =>
+    autosaveBoot?.lostBlobMedia
+      ? 'Les pistes audio importées ou générées (voix, musique, micro) ne survivent pas au rechargement : réimportez-les si nécessaire.'
+      : null
+  );
 
   const [time, setTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -130,6 +212,41 @@ export default function App() {
       soundEngine.reset(0);
     }
   }, [totalDuration]);
+
+  // Autosave du projet en cours (survit au rafraîchissement de l'onglet)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const { project: cleanProject, stripped } = stripDeadBlobUrls(project);
+        const envelope: AutosaveEnvelope = {
+          version: 1,
+          savedAt: Date.now(),
+          project: cleanProject,
+          lostBlobMedia: stripped,
+        };
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(envelope));
+        setAutosaveError(null);
+      } catch (err) {
+        console.warn('[Studio Motion HC] Sauvegarde automatique impossible.', err);
+        setAutosaveError(
+          'Sauvegarde automatique impossible : le stockage du navigateur est plein ou bloqué. Enregistrez votre projet ou allégez les médias importés avant de fermer l’onglet.'
+        );
+      }
+    }, AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [project]);
+
+  // Avertit avant fermeture si l'autosave a échoué ou si un export est en cours
+  const hasActiveExport = isExportingVideo || isExportingWav || isExportingVoiceWav || isExportingZip;
+  useEffect(() => {
+    if (!autosaveError && !hasActiveExport) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [autosaveError, hasActiveExport]);
 
   // Unlock Web Audio on first gesture
   useEffect(() => {
@@ -223,9 +340,15 @@ export default function App() {
   }, []);
 
   const handleLoadPreset = useCallback((preset: StudioProject) => {
+    const { project: cleanPreset, stripped } = stripDeadBlobUrls(preset);
+    if (stripped) {
+      setStorageNotice(
+        'Ce projet contenait des pistes audio locales (voix/musique) non conservées après rechargement : réimportez-les si nécessaire.'
+      );
+    }
     const normalized: StudioProject = {
-      ...preset,
-      audioMix: { ...DEFAULT_AUDIO_MIX, ...preset.audioMix },
+      ...cleanPreset,
+      audioMix: { ...DEFAULT_AUDIO_MIX, ...cleanPreset.audioMix },
     };
     setWorkspacesByStyle((prev) => ({
       ...prev,
@@ -273,33 +396,35 @@ export default function App() {
   }, []);
 
   const handleSaveProject = useCallback(() => {
-    setSavedProjects((prev) => {
-      const copy: StudioProject = {
-        ...project,
-        id: project.id.startsWith('saved-') ? project.id : `saved-${Date.now()}`,
-      };
-      const filtered = prev.filter((p) => p.id !== copy.id);
-      const next = [copy, ...filtered].slice(0, 15);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore quota errors
-      }
-      return next;
-    });
-  }, [project]);
+    const copy: StudioProject = {
+      ...stripDeadBlobUrls(project).project,
+      id: project.id.startsWith('saved-') ? project.id : `saved-${Date.now()}`,
+    };
+    const filtered = savedProjects.filter((p) => p.id !== copy.id);
+    const next = [copy, ...filtered].slice(0, 15);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setSavedProjects(next);
+      setSavedError(null);
+    } catch (err) {
+      console.warn('[Studio Motion HC] Enregistrement du projet impossible.', err);
+      setSavedError(
+        'Enregistrement impossible : le stockage du navigateur est plein ou bloqué. Le projet n’a pas été ajouté aux projets sauvegardés.'
+      );
+    }
+  }, [project, savedProjects]);
 
   const handleDeleteSaved = useCallback((id: string) => {
-    setSavedProjects((prev) => {
-      const next = prev.filter((p) => p.id !== id);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
+    const next = savedProjects.filter((p) => p.id !== id);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setSavedProjects(next);
+      setSavedError(null);
+    } catch (err) {
+      console.warn('[Studio Motion HC] Suppression du projet sauvegardé impossible.', err);
+      setSavedError('Suppression impossible : le stockage du navigateur est indisponible.');
+    }
+  }, [savedProjects]);
 
   const handleDownloadWav = useCallback(async () => {
     if (isExportingWav) return;
@@ -631,6 +756,55 @@ export default function App() {
 
         {/* Right: Live 60fps WYSIWYG Preview Stage */}
         <main className="flex-1 flex flex-col justify-between p-4 sm:p-6 lg:p-8 bg-[#070607] min-w-0">
+          {(autosaveError || savedError || storageNotice) && (
+            <div className="mb-3 space-y-2">
+              {autosaveError && (
+                <div
+                  role="status"
+                  className="px-4 py-3 rounded-xl bg-amber-950/60 border border-amber-500/40 text-sm text-amber-100 flex items-start justify-between gap-4"
+                >
+                  <span>{autosaveError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAutosaveError(null)}
+                    className="text-xs underline shrink-0 cursor-pointer"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              )}
+              {savedError && (
+                <div
+                  role="alert"
+                  className="px-4 py-3 rounded-xl bg-red-950/60 border border-red-500/40 text-sm text-red-200 flex items-start justify-between gap-4"
+                >
+                  <span>{savedError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSavedError(null)}
+                    className="text-xs underline shrink-0 cursor-pointer"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              )}
+              {storageNotice && (
+                <div
+                  role="status"
+                  className="px-4 py-3 rounded-xl bg-sky-950/50 border border-sky-500/40 text-sm text-sky-100 flex items-start justify-between gap-4"
+                >
+                  <span>{storageNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setStorageNotice(null)}
+                    className="text-xs underline shrink-0 cursor-pointer"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {exportError && (
             <div className="mb-4 px-4 py-3 rounded-xl bg-red-950/60 border border-red-500/40 text-sm text-red-200 flex items-center justify-between">
               <span>{exportError}</span>

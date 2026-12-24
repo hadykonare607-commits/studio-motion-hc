@@ -1,4 +1,6 @@
 import JSZip from 'jszip';
+// Vite exclut le module courant de import.meta.glob : on importe sa source brute pour l'inclure dans l'archive.
+import PROJECT_EXPORTER_SOURCE from '/src/utils/projectExporter.ts?raw';
 
 const ROOT_FILES = import.meta.glob(
   [
@@ -7,9 +9,68 @@ const ROOT_FILES = import.meta.glob(
     '/metadata.json',
     '/.env.example',
     '/.gitignore',
+    '/server.ts',
+    '/vite.config.ts',
+    '/render.yaml',
   ],
   { query: '?raw', import: 'default', eager: true }
 ) as Record<string, string>;
+
+/**
+ * Fichiers de `public/` utiles à l'application (logos, SFX, visuels des modèles).
+ * On exclut volontairement les vidéos/PDF de démonstration et les médias lourds non référencés.
+ */
+const PUBLIC_ASSET_PATHS: readonly string[] = [
+  '/favicon.png',
+  '/brand/hd-creative-house-dark.png',
+  '/brand/hd-creative-house-light.png',
+  '/brand/hd-mark-dark.png',
+  '/brand/hd-mark-light.png',
+  '/brand/hd-monogram-dark.png',
+  '/brand/hd-monogram-light.png',
+  '/assets/sfx/sfx_bell_ding.mp3',
+  '/assets/sfx/sfx_boom_accent.mp3',
+  '/assets/sfx/sfx_box_pop.mp3',
+  '/assets/sfx/sfx_card_slide.mp3',
+  '/assets/sfx/sfx_circle_swoosh.mp3',
+  '/assets/sfx/sfx_counter_roll.mp3',
+  '/assets/sfx/sfx_counter_tick.mp3',
+  '/assets/sfx/sfx_end_chime.mp3',
+  '/assets/sfx/sfx_glitch_hit.mp3',
+  '/assets/sfx/sfx_kinetic_riser.mp3',
+  '/assets/sfx/sfx_mouse_click.mp3',
+  '/assets/sfx/sfx_overlay_in.mp3',
+  '/assets/sfx/sfx_pack_whoosh.mp3',
+  '/assets/sfx/sfx_pop_clean.mp3',
+  '/assets/sfx/sfx_pop_sub.mp3',
+  '/assets/sfx/sfx_shape_wipe.mp3',
+  '/assets/sfx/sfx_sparkle_bling.mp3',
+  '/assets/sfx/sfx_subscribe_click.mp3',
+  '/assets/sfx/sfx_swipe_up.mp3',
+  '/assets/sfx/sfx_swish_air.mp3',
+  '/assets/sfx/sfx_thumb_pop.mp3',
+  '/assets/sfx/sfx_type_hit.mp3',
+  '/assets/sfx/sfx_whip_snap.mp3',
+  '/assets/sfx/sfx_whoosh_deep.mp3',
+  '/assets/sfx/sfx_whoosh_fast.mp3',
+  '/assets/djida/djida_boutique_grid.jpg',
+  '/assets/djida/djida_hero_home.jpg',
+  '/assets/djida/djida_tiktok_social.jpg',
+  '/assets/aistudio/DENT_47899eec.jpeg',
+  '/assets/aistudio/LIP_b5fa4fb1.jpeg',
+  '/assets/aistudio/PHOTO-2026-11-18-19-24-18.jpg_e96722e7.jpeg',
+  '/assets/aistudio/Plan_de_travail_1_e8a0eb47.png',
+  '/assets/aistudio/WhatsApp_Image_2026-10-23_at_18.34.26_359d5e57.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-10-27_at_19.56.01_161fd812.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-10-27_at_19.56.03_c9969978.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-10-27_at_19.56.04_f7fcfe86.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-10-27_at_19.59.21_ac6610f3.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-10-27_at_20.00.13_1ecde695.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-11-27_at_16.07.39_654ede12.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-11-27_at_16.07.40_d0f4a26b.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-11-27_at_16.07.43_a2e359b9.jpeg',
+  '/assets/aistudio/WhatsApp_Image_2026-11-27_at_17.04.09_2f67035f.jpeg',
+];
 
 const SRC_FILES = import.meta.glob('/src/**/*.{ts,tsx,css}', {
   query: '?raw',
@@ -28,28 +89,36 @@ export const EXPORTED_PACKAGE_JSON = `{
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --open",
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "tsc --noEmit",
-    "setup": "npm install"
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "jszip": "^3.10.1",
-    "lucide-react": "^0.475.0",
-    "mp4-muxer": "^5.1.3",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "@google/genai": "^2.32.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "jszip": "^3.10.2",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "mp4-muxer": "^5.2.2",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.0.9",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
-    "@vitejs/plugin-react": "^4.3.4",
-    "tailwindcss": "^4.0.9",
-    "typescript": "^5.8.2",
-    "vite": "^6.2.0"
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.28.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
   }
 }
 `;
@@ -69,6 +138,14 @@ export default defineConfig({
 });
 `;
 
+export const EXPORTED_ENV_EXAMPLE = `# Clé API Google AI Studio (Gemini) — optionnelle.
+# Sans clé, la voix off IA est désactivée ; micro, import, musique, SFX, édition et exports fonctionnent.
+GEMINI_API_KEY=""
+
+# URL publique de l'application (optionnel)
+APP_URL="http://localhost:3000"
+`;
+
 export const EXPORTED_NPMRC = `legacy-peer-deps=true
 fund=false
 audit=false
@@ -83,7 +160,7 @@ echo Etape 1/2 : Execution de "npm install" (sans le mot "run")...
 call npm install
 if errorlevel 1 (
   echo.
-  echo [ERREUR] Verifiez que Node.js (v18+) est bien installe : https://nodejs.org
+  echo [ERREUR] Verifiez que Node.js (v22.18+ ou v24) est bien installe : https://nodejs.org
   pause
   exit /b 1
 )
@@ -127,6 +204,8 @@ const STUDIO_README = `# HD Creative House — Studio Motion · Code Source Comp
 
 Générateur instantané de vidéos motion design 60fps avec édition directe sur la vidéo, scènes personnalisées, formes, effets visuels, export MP4 et mixage audio.
 
+Ce paquet contient **tout le studio** : le front React/Vite, les assets utiles de \`public/\` (logos, SFX, visuels des modèles), le serveur Express \`server.ts\` (voix Gemini, santé) et les dépendances complètes.
+
 ## IMPORTANT — Quelle commande taper ?
 
 Dans le terminal de VS Code, la commande d'installation est :
@@ -145,7 +224,14 @@ Vous pouvez aussi simplement double-cliquer sur **\`DEMARRER_WINDOWS.bat\`** (Wi
 \`\`\`bash
 npm run lint    # Vérifie les types TypeScript (tsc --noEmit)
 npm run build   # Compile la version de production dans /dist
+NODE_ENV=production npm start   # Serveur de production sur http://localhost:3000
 \`\`\`
+
+Prérequis : Node.js 24 (ou 22.18+). \`npm run dev\` lance le serveur Express (\`server.ts\`) qui sert l'application et expose \`/api/health\` et \`/api/voice/generate\`.
+
+## Voix off Gemini (optionnelle)
+
+Copiez \`.env.example\` en \`.env\` et renseignez \`GEMINI_API_KEY\` pour activer la synthèse vocale IA. Sans clé, tout le reste fonctionne (édition, musique, SFX, micro, import, exports) ; seule la voix IA est désactivée.
 
 ## Architecture des fichiers
 
@@ -173,8 +259,8 @@ export async function exportStudioSourceZip(): Promise<{ blob: Blob; filename: s
   }
 
   zip.file('package.json', EXPORTED_PACKAGE_JSON);
-  zip.file('vite.config.ts', EXPORTED_VITE_CONFIG);
   zip.file('.npmrc', EXPORTED_NPMRC);
+  zip.file('.env.example', EXPORTED_ENV_EXAMPLE);
   zip.file('DEMARRER_WINDOWS.bat', EXPORTED_WINDOWS_BAT);
   zip.file('DEMARRER_MAC_LINUX.command', EXPORTED_MAC_COMMAND);
 
@@ -189,19 +275,38 @@ export async function exportStudioSourceZip(): Promise<{ blob: Blob; filename: s
     }
   }
 
-  const imageEntries = Object.entries(IMAGE_URLS);
-  await Promise.all(
-    imageEntries.map(async ([rawPath, assetUrl]) => {
-      const cleanPath = rawPath.replace(/^\/+/, '');
-      try {
-        const resp = await fetch(assetUrl);
-        const buf = await resp.arrayBuffer();
-        zip.file(cleanPath, buf);
-      } catch {
-        // skip if asset fetch fails
-      }
-    })
-  );
+  if (!Object.prototype.hasOwnProperty.call(SRC_FILES, '/src/utils/projectExporter.ts')) {
+    zip.file('src/utils/projectExporter.ts', PROJECT_EXPORTER_SOURCE);
+  }
+
+  const failures: string[] = [];
+  const addBinaryAsset = async (zipPath: string, url: string) => {
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const buf = await resp.arrayBuffer();
+      zip.file(zipPath, buf, { binary: true, compression: 'STORE' });
+    } catch (err) {
+      failures.push(`${url} (${err instanceof Error ? err.message : String(err)})`);
+    }
+  };
+
+  await Promise.all([
+    ...Object.entries(IMAGE_URLS).map(([rawPath, assetUrl]) =>
+      addBinaryAsset(rawPath.replace(/^\/+/, ''), assetUrl)
+    ),
+    ...PUBLIC_ASSET_PATHS.map((assetPath) =>
+      addBinaryAsset(`public${assetPath}`, assetPath)
+    ),
+  ]);
+
+  if (failures.length > 0) {
+    throw new Error(
+      `Archive incomplète : ${failures.length} asset(s) introuvable(s) (${failures
+        .slice(0, 3)
+        .join(', ')}).`
+    );
+  }
 
   zip.file('README.md', STUDIO_README);
   zip.file('.vscode/settings.json', VSCODE_SETTINGS);

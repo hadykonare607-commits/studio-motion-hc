@@ -7,6 +7,16 @@
 
 ---
 
+> **Mise à jour 24/12/2026 — état des P0 après déploiement**
+>
+> - **P0-1 (installation)** : corrigé — `esbuild` aligné sur `^0.28` (Vite 8), `npm install` standard passe, paquet renommé `studio-motion-hc`.
+> - **P0-2 (60 fps)** : le code actuel exporte en 60 fps (`studioExporter.ts` : `fps = 60`, superéchantillonnage 1,5×) ; le constat « 30 fps » ci-dessous est antérieur à la mise à jour du moteur d'export.
+> - **P0-3 (ZIP VS Code)** : corrigé — le ZIP inclut désormais `server.ts`, `vite.config.ts`, `render.yaml`, `.env.example`, les 49 assets utiles de `public/`, le fichier `src/utils/projectExporter.ts` (exclu auparavant par Vite car module courant) et les dépendances complètes (Express, Gemini, dotenv…). Vérifié par extraction, `npm install`, `tsc` et `vite build` sans erreur.
+> - **P0-4 (persistance)** : autosave du projet en cours (clé `studio_motion_hc_autosave_v1`, délai 500 ms, restaurée au rechargement), erreurs de quota visibles dans l'interface, avertissement `beforeunload` si l'autosave échoue ou pendant un export. Les URLs `blob:` mortes sont retirées à la persistance avec un avis explicite : les pistes audio importées/générées ne sont **pas** conservées après rechargement (persistance des blobs en IndexedDB reste à faire).
+> - **Déploiement** : dépôt GitHub `hadykonare607-commits/studio-motion-hc`, service Render `https://studio-motion-hc.onrender.com`.
+
+---
+
 ## 1. Résumé exécutif
 
 Studio Motion HC est une application web de création de vidéos motion design « clé en main » pour des clients : 11 moteurs visuels, 11 presets prêts à l'emploi, édition directe sur le canvas, timeline, voix off (TTS Gemini, micro ou import), musique et SFX synthétisés, exports MP4 / WAV / ZIP.
