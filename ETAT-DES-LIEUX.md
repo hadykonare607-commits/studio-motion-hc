@@ -1,0 +1,462 @@
+# État des lieux — Studio Motion HC
+
+**Projet :** `cabinet-hc-—-présentation-motion-design` (« Studio Motion HC — Générateur de Vidéos Clients Instantané »)
+**Date de l'audit :** 13 décembre 2026
+**Périmètre :** lancement de l'application, vérification fonctionnelle, lecture du code source, build de production, sécurité et qualité.
+**Méthode :** exécution réelle (dev + prod), tests HTTP, `tsc`, build Vite, captures d'écran de l'UI, lecture intégrale des fichiers structurants et par échantillonnage des composants volumineux.
+
+---
+
+## 1. Résumé exécutif
+
+Studio Motion HC est une application web de création de vidéos motion design « clé en main » pour des clients : 11 moteurs visuels, 11 presets prêts à l'emploi, édition directe sur le canvas, timeline, voix off (TTS Gemini, micro ou import), musique et SFX synthétisés, exports MP4 / WAV / ZIP.
+
+**Verdict global : l'application fonctionne et impressionne sur le plan visuel et fonctionnel.** Le socle est solide : TypeScript compile sans erreur, le build de production passe, le serveur tourne en dev comme en prod, l'UI est riche et sans erreur console.
+
+En revanche, **le projet n'est pas encore « prêt production »** pour un usage client autonome. Quatre écarts importants ont été confirmés :
+
+| # | Constat | Gravité |
+|---|---------|---------|
+| 1 | `npm install` échoue sans `--legacy-peer-deps` (conflit esbuild / Vite 8) | **P0** |
+| 2 | L'application promet « 60 fps » partout, mais l'export MP4 est codé à **30 fps** | **P0** |
+| 3 | Le ZIP « Studio VS Code » est incomplet : pas de `server.ts`, pas d'assets `public/`, pas les dépendances Express/Gemini | **P0** |
+| 4 | Persistance très limitée : seuls les projets sauvegardés (max 15) survivent au refresh, le travail en cours est perdu, les erreurs de quota sont avalées | **P0** |
+
+S'y ajoutent des sujets P1 : performances (re-render React à 60 Hz de composants de 1 500–1 650 lignes), absence d'undo/redo et d'alerte de fermeture, TTS découpé par heuristique, serveur sans authentification ni rate-limit, 130,8 Mo d'assets morts.
+
+**Recommandation :** utilisable dès maintenant en démonstration interne / production de contenus assistée. Avant toute mise en production ou diffusion large, traiter les P0 (30 min à 1 j chacun) puis les P1 de fiabilité et de sécurité.
+
+---
+
+## 2. Identité et périmètre du projet
+
+| Élément | Valeur |
+|---|---|
+| Nom produit | **Studio Motion HC — Générateur de Vidéos Clients Instantané** |
+| Origine | Application générée via Google AI Studio (`metadata.json`, app `87beda4f-97f2-420e-8857-704db65f7fe4`) |
+| Dossier | `HC creative house/cabinet-hc-—-présentation-motion-design` |
+| Dépôt Git | **aucun** (`.git` absent) |
+| Licence / auteur | non renseignés |
+| README | générique AI Studio, sans valeur opérationnelle |
+
+### Stack technique
+
+| Couche | Technologie | Version installée |
+|---|---|---|
+| UI | React / React DOM | 19.3.1 |
+| Build | Vite + `@vitejs/plugin-react` | 8.4.2 / 6.3.1 |
+| Langage | TypeScript | 7.0.2 |
+| Styles | Tailwind CSS + plugin Vite | 4.3.5 |
+| Serveur | Express (via `tsx server.ts`) | 4.22.3 |
+| TTS | `@google/genai` (Gemini) | 2.32.0 |
+| Export vidéo | WebCodecs + `mp4-muxer` | 5.2.2 |
+| Archive | `jszip` | 3.10.2 |
+| Animation | `motion` | 12.43.0 |
+| Icônes | `lucide-react` | 0.546.0 |
+
+### Volumétrie
+
+- **36 fichiers source** : 24 `.ts`, 11 `.tsx`, 1 `.css`.
+- **28 663 lignes** de TypeScript/TSX/CSS.
+- 9 composants UI, 16 fichiers dans `src/motion`.
+- `public/` : **52 fichiers, 133,6 Mo** (dont 130,8 Mo non référencés).
+- `src/assets/images` : 6 images, ~3,2 Mo.
+- `node_modules` : 161 dossiers, **194,9 Mo**, 198 paquets.
+- `dist/` (build) : 61 fichiers, **138,5 Mo** ; JS 1,94 Mo (449,7 ko gzip), CSS 49,6 ko.
+
+---
+
+## 3. Lancement et vérifications effectuées
+
+### 3.1 Installation
+
+```bash
+npm install                 # ❌ échoue : conflit de peer dependency esbuild
+npm install --legacy-peer-deps   # ✅ OK, 198 paquets
+```
+
+**Cause :** `vite@8.4.2` exige `esbuild ^0.27 || ^0.28`, le projet épingle `esbuild ^0.25.0` en devDependency. Le lockfile (`bun.lock` + `package-lock.json`) ne corrige pas le problème.
+
+**Environnement de test :** Windows, **Node 24.20.0**, **npm 11.19.0**.
+
+### 3.2 Développement
+
+```bash
+npm run dev        # tsx server.ts → http://localhost:3000
+```
+
+- `GET /api/health` → `{"ok":true,"voiceReady":false}` ✅
+- `GET /` → **HTTP 200** ✅
+- Console navigateur : **0 erreur** ✅
+- UI complète affichée (captures vérifiées) : header, éditeur gauche, canvas WYSIWYG, timeline.
+- `voiceReady:false` est normal : aucune clé `GEMINI_API_KEY` n'est configurée (`.env` absent, seul `.env.example` existe).
+
+### 3.3 Build et production
+
+```bash
+npm run build      # ✅ 1 738 modules, 5,2 s
+NODE_ENV=production PORT=3001 node server.ts   # ✅
+```
+
+- `GET /api/health` sur 3001 → `{"ok":true,"voiceReady":false}` ✅
+- `GET /` sur 3001 → **HTTP 200** ✅
+- `npx tsc --noEmit` → **0 erreur** ✅
+- Avertissements de build : chunk JS > 500 ko (1,94 Mo), `__dirname` non défini dans `vite.config.ts`, `mp4-muxer` déprécié.
+
+### 3.4 Vérification fonctionnelle de l'UI
+
+- 6 espaces de travail principaux accessibles et fonctionnels : Djida Boutique, Djida Store, Renaître, Cabinet HC, Agence Showcase, Troiscoups.
+- 5 moteurs supplémentaires dans « Autres moteurs visuels » : Kinetic SaaS, Editorial Prestige, Brutalist Impact, Data Story, Portrait Spotlight.
+- Édition canvas, timeline, onglets Audio / Voix & Micro, modales Code modèle et Bibliothèque de scènes : rendus corrects.
+- Tentative de génération de voix : message d'erreur explicite invitant à configurer `GEMINI_API_KEY` (comportement attendu, pas un crash).
+- Export MP4 : l'overlay de progression « Encodage MP4 » s'affiche, l'annulation fonctionne ; un export complet a ensuite été validé (détail au § 5.4).
+
+### 3.5 Assets
+
+- 43 URLs `/assets/...` référencées dans le code → **0 manquante**.
+- 25 fichiers SFX présents dans `public/assets/sfx`.
+- 9 fichiers `public/` non référencés, dont 5 vidéos et 3 PDF : **130,8 Mo de poids mort** (voir § 9).
+
+### 3.6 Matrice de vérification
+
+| Test | Résultat |
+|---|---|
+| `npm install` standard | ❌ conflit peer esbuild/Vite |
+| `npm install --legacy-peer-deps` | ✅ 198 paquets |
+| `npm run dev` + `/api/health` | ✅ `{"ok":true,"voiceReady":false}` |
+| `GET /` en dev | ✅ HTTP 200, 0 erreur console |
+| `npx tsc --noEmit` | ✅ 0 erreur |
+| `npm run build` | ✅ 1 738 modules, 5,2 s |
+| Serveur production (`node server.ts`) | ✅ HTTP 200, health OK |
+| Assets `/assets/...` | ✅ 43/43 présents |
+| `POST /api/voice/generate` sans clé | ✅ erreur JSON claire (HTTP 500, à passer en 503) |
+| Export MP4 complet | ✅ 45,013 s, H.264 1280×720 **30 fps**, AAC 48 kHz, 30,07 Mo, 0 erreur |
+| Export ZIP « Studio VS Code » | ⚠️ 65 entrées, 3,2 Mo, **0 `server.ts`, 0 `public/`** (voir § 5.4) |
+| Persistance localStorage | ⚠️ aucune sauvegarde automatique constatée |
+
+
+---
+
+## 4. Architecture
+
+```
+cabinet-hc-—-présentation-motion-design/
+├── server.ts                 # Express + middleware Vite + /api/health + /api/voice/generate
+├── index.html
+├── vite.config.ts            # alias @/, Tailwind, React
+├── tsconfig.json             # strict ABSENT
+├── metadata.json             # description AI Studio
+├── .env.example              # GEMINI_API_KEY
+├── public/                   # 52 fichiers, 133,6 Mo (assets, SFX, images, vidéos, PDF)
+└── src/
+    ├── main.tsx
+    ├── App.tsx               # orchestrateur : état global, boucle 60 fps, exports, persistance
+    ├── index.css
+    ├── types/studio.ts       # modèle de données complet
+    ├── data/presets.ts       # 11 styles, 11 presets, computeTimeline, dimensions, brief
+    ├── motion/
+    │   ├── renderStudioFrame.ts        # routeur des 11 styles + overlays + effets
+    │   ├── canvasPrimitives.ts         # primitives de dessin, transforms, sous-titres
+    │   ├── easing.ts
+    │   ├── renderDjidaBoutiqueMaster.ts
+    │   ├── renderDjidaStoreMaster.ts
+    │   ├── renderRenaitreMaster.ts
+    │   ├── renderCabinetHcMaster.ts
+    │   ├── renderAgenceShowcase.ts
+    │   ├── renderTroiscoupsTemplate.ts
+    │   ├── renderOverlaysAndEffects.ts
+    │   ├── templates/                  # 5 moteurs supplémentaires
+    │   └── studioExporter.ts           # WebCodecs → MP4, fallback MediaRecorder
+    ├── audio/
+    │   ├── soundEngine.ts              # musiques synthétisées, SFX, mix, ducking, WAV
+    │   └── narrationScripts.ts         # TTS Gemini, découpage, cache
+    ├── components/
+    │   ├── StudioSidebar.tsx           # 1 640 lignes — éditeur gauche 5 onglets
+    │   ├── CanvasDirectEditor.tsx      # 1 655 lignes — canvas WYSIWYG, drag/resize, calques
+    │   ├── BottomTimelineDock.tsx      # 1 551 lignes — timeline, pistes, micro, voix
+    │   ├── StudioCanvasPreview.tsx
+    │   ├── CanvaLayersPanel.tsx
+    │   ├── ScenesTabPanel.tsx
+    │   ├── EffectsTabPanel.tsx
+    │   ├── SceneLibraryModal.tsx
+    │   └── TemplateCodeModal.tsx
+    └── utils/
+        ├── projectExporter.ts          # ZIP « Studio VS Code »
+        └── templateCodeExtractor.ts    # extraction du code d'un modèle
+```
+
+### Flux de données
+
+1. `project` (état React dans `App.tsx`) contient toute la vidéo : marque, couleurs, scènes, poids, overlays, effets, audio, voix.
+2. `computeTimeline(project)` → `slots[]` + `totalDuration`.
+3. À chaque frame, `renderStudioFrame(ctx, w, h, time, project, slots, assets, showSubtitles)` dessine le canvas.
+4. `soundEngine.syncTime(prev, current, isPlaying, slots)` synchronise musique, SFX et voix.
+5. Les exports réutilisent **le même renderer** : rendu déterministe image par image pour le MP4, rendu offline pour le WAV.
+
+**Point fort :** un seul moteur de rendu pour la preview et les exports → cohérence WYSIWYG.
+
+---
+
+## 5. Cartographie fonctionnelle
+
+### 5.1 Moteurs visuels et presets
+
+- **11 styles** : `djida-boutique`, `djida-store`, `renaitre-association`, `cabinet-hc`, `agence-showcase`, `troiscoups-ui`, `kinetic-saas`, `editorial-prestige`, `brutalist-impact`, `data-story`, `portrait-spotlight`.
+- **11 presets clients** avec textes, couleurs, typographies, durées et visuels propres.
+- **3 formats** : 16:9 (1280×720), 9:16 (720×1280), 1:1 (1080×1080).
+- **Durée par défaut** : 45 s, ajustable par scène (poids 0,3 à 4,5, durée bornée à 65 % du total).
+- **Brief automatique** : `applyBriefTextToProject()` — ligne 1 = société, ligne 2 = secteur, ligne 3 = slogan, extraction e-mail / téléphone / URL / statistiques, détection de la ligne « problème ».
+
+### 5.2 Édition
+
+- Édition directe sur le canvas : déplacement, redimensionnement, guides d'alignement.
+- Calques : texte, badge, image, fond, rectangle, cercle, flèche, étoile.
+- Copier/coller de calques, panneau Calques, bibliothèque de scènes, templates de scènes.
+- Overlays et hotspots par scène, effets par scène (transition, particules, light leak, glitch, confettis, vignette, cadre).
+- Timeline : zoom, sélection de scène, ajustement de durée à la poignée ou par boutons ±0,5 s, piste voix (drag, micro, import), SFX.
+- Raccourcis clavier (Entrée/Échap pour valider une édition, suppression, etc.).
+
+### 5.3 Audio
+
+- **7 ambiances musicales synthétisées** en Web Audio (aucun fichier musique nécessaire).
+- **25 SFX** MP3 classés (transitions, révélations, impacts, UI…).
+- Bus musique / SFX / voix, **ducking** de la musique sous la voix.
+- **Voix off** :
+  - TTS Gemini via `/api/voice/generate` (une seule requête pour tous les segments, puis découpage par silences) ;
+  - enregistrement micro ;
+  - import de fichier audio ;
+  - cache mémoire des clips (blob URLs).
+- **Exports audio** : mix complet WAV et voix seule WAV, rendus offline.
+
+### 5.4 Exports
+
+| Export | Implémentation | État |
+|---|---|---|
+| **MP4** | WebCodecs `VideoEncoder` (H.264, fallback VP9) + `AudioEncoder` (AAC 192 kb/s, fallback Opus) + `mp4-muxer`, 6,5 Mb/s | ✅ chemin principal, **30 fps** |
+| **MP4 (fallback)** | `MediaRecorder` + `canvas.captureStream(30)`, temps réel | ✅ mais lent (45 s d'attente) |
+| **WAV mix** | `OfflineAudioContext`, musique + SFX + voix | ✅ |
+| **WAV voix** | rendu offline de la piste voix seule | ✅ |
+| **ZIP « Studio VS Code »** | `jszip` + tout `src/` + images `src` + fichiers racine | ⚠️ **incomplet** (serveur/assets/deps manquants) |
+| **Code modèle** | `templateCodeExtractor` + modale + téléchargement `.ts` | ✅ |
+
+#### Test réel d'export MP4 (13/12/2026)
+
+Preset **Data Story & KPI (KORAPAY)**, 16:9, 45 s, avec audio :
+
+- Fichier produit : `korapay_16x9.mp4` — **30 073 196 octets** (≈ 28,7 Mo).
+- **H.264, 1280×720, 30 fps** (confirme le 30 fps effectif), **AAC 48 kHz stéréo**.
+- Durée : **45,013 s** ; débit moyen : **5,34 Mb/s**.
+- **0 erreur console** pendant l'export.
+- Durée d'export : **plusieurs minutes** sur la machine d'audit (rendu canvas + encodage), sans estimation de temps dans l'UI. Le fallback MediaRecorder serait encore plus lent (temps réel strict).
+
+**Conclusion du test :** l'export MP4 + audio fonctionne de bout en bout et produit un fichier conforme. Seule la promesse « 60 fps » est démentie par le fichier lui-même.
+
+#### Test réel du ZIP « Studio VS Code » (13/12/2026)
+
+- Archive produite : `studio-motion-hc-vscode (1).zip` — **3 370 096 octets** (≈ 3,2 Mo), **65 entrées**.
+- Contenu : tout `src/` (51 entrées, dont `App.tsx`, composants, moteurs, audio, 6 images), `index.html`, `tsconfig.json`, `metadata.json`, `.env.example`, `.gitignore`, `package.json`/`vite.config.ts` réécrits, scripts de démarrage, README.
+- **Absents : `server.ts`, tout `public/` (0 entrée), les 25 SFX, les dépendances `express`, `@google/genai`, `dotenv`, `tsx`.**
+- Le `package.json` exporté ne liste que `jszip`, `lucide-react`, `mp4-muxer`, `react`, `react-dom` + outillage Vite/Tailwind/TS.
+- Conséquence : `npm run dev` lance uniquement Vite → **pas de route `/api/voice/generate`**, **SFX en 404**. L'UI se compile, mais le studio est amputé de la voix IA et des effets sonores.
+- Fichiers de test conservés dans `Téléchargements` pour inspection : `korapay_16x9.mp4` et `studio-motion-hc-vscode (1).zip`.
+
+### 5.5 Persistance
+
+- Clé localStorage : `studio_motion_hc_saved_v1`.
+- **Seuls les projets sauvegardés** sont persistés (`savedProjects`), limités à **15**.
+- Les workspaces par style et le projet courant ne sont **pas** sauvegardés : un refresh perd le travail non enregistré.
+- Les erreurs de quota (`localStorage.setItem`) sont **avalées silencieusement**.
+- Les audio importés / micro / TTS sont des **blob URLs** non persistables : un projet sauvegardé puis rechargé peut pointer vers des URLs mortes (voix et musique importée silencieusement absentes) ; les images en data URLs peuvent dépasser le quota.
+- Pas d'`beforeunload`, pas d'autosave, pas d'undo/redo.
+
+---
+
+## 6. Qualité du code
+
+### Points forts
+
+- Architecture claire : `types` / `data` / `motion` / `audio` / `components` / `utils`.
+- Moteur de rendu unique et déterministe, réutilisé par la preview et les exports.
+- TypeScript compile sans erreur, aucun `any` massif repéré dans les fichiers structurants.
+- UI en français, cohérente, très riche fonctionnellement.
+- Aucune erreur console au chargement.
+- Gestion correcte des erreurs d'export (AbortController, fallback, messages UI).
+- Clé Gemini exclusivement côté serveur (pas dans le bundle client).
+
+### Points faibles
+
+- **Composants géants** : `StudioSidebar` 1 640 lignes, `CanvasDirectEditor` 1 655, `BottomTimelineDock` 1 551. Difficile à maintenir et à tester.
+- **Aucun `React.memo`** : `setTime` à chaque frame re-rend toute l'arborescence à 60 Hz (seuls quelques `useMemo` locaux amortissent le coût).
+- **Duplication** : `hexLuminance`, `roundRectPath`, `drawKineticWords`, `getMockupImg` réimplémentés dans plusieurs renderers.
+- **Pas de tests**, pas de config ESLint/Prettier réelle (`npm run lint` = `tsc --noEmit`).
+- `tsconfig.json` sans `strict`.
+- `README.md` générique, `package.json` nommé `react-example`.
+- `npm run clean` = `rm -rf dist server.js` (ne fonctionne pas sous Windows `cmd`, et `server.js` n'existe pas).
+- `mp4-muxer` déprécié (remplacé par Mediabunny).
+- Bundle monolithique de 1,94 Mo, aucun code splitting, modales non lazy-loadées.
+- `key={idx}` sur des listes éditables (risque de bugs de reconciliation).
+- Accessibilité : modales sans piège de focus ni fermeture Échap généralisée, nombreux boutons icône sans `aria-label`.
+
+---
+
+## 7. Bugs et risques priorisés
+
+### P0 — bloquants / promesses non tenues
+
+| # | Problème | Preuve | Impact | Correctif |
+|---|---|---|---|---|
+| P0-1 | Installation standard cassée | `npm install` → conflit `esbuild@^0.25.0` vs Vite 8 (`^0.27 || ^0.28`) | Un nouveau dev ne peut pas installer sans connaître l'astuce | Passer `esbuild` en `^0.28`, ou `overrides` npm, ou aligner Vite ; documenter |
+| P0-2 | Promesse 60 fps non tenue | `studioExporter.ts:119` `const fps = 30` ; MP4 produit mesuré à **30/1 fps** (ffprobe) ; « 60fps » dans `metadata.json`, `App.tsx:133/605`, `projectExporter.ts:128` | Déception client, qualité perçue inférieure | Soit exporter réellement en 60 fps (vérifier le budget CPU), soit corriger tous les libellés |
+| P0-3 | ZIP « Studio VS Code » incomplet | `projectExporter.ts:3-23` : glob sans `server.ts` ni `public/` ; `EXPORTED_PACKAGE_JSON` sans Express/Gemini/dotenv | L'utilisateur croit récupérer le studio complet, il obtient une UI sans TTS ni SFX | Inclure serveur, assets utiles et dépendances ; ou renommer « Export modèle seul » |
+| P0-4 | Persistance insuffisante | `App.tsx:257-284` : seuls `savedProjects` (max 15), quota ignoré ; les projets sauvegardés peuvent conserver des `blob:` URLs mortes après reload (voix, musique importée) | Perte de travail au refresh, projets volumineux non sauvegardés, audio cassé au rechargement | Autosave IndexedDB (projet + blobs), alerte `beforeunload`, remonter les erreurs de quota |
+
+### P1 — fiabilité, performance, sécurité
+
+| # | Problème | Détail | Correctif |
+|---|---|---|---|
+| P1-1 | Re-render 60 Hz | `setTime` à chaque frame → `StudioSidebar`, `BottomTimelineDock`, `CanvasDirectEditor` re-rendus | Isoler le temps dans un store/ref, `React.memo`, découper les composants |
+| P1-2 | Pas d'undo/redo | Aucun historique | Stack de patches ou Immer |
+| P1-3 | Pas d'alerte de fermeture | Aucun `beforeunload` | Ajouter si modifications non sauvegardées |
+| P1-4 | TTS fragile | Une seule requête Gemini + découpage par silences (seuil 320 ms) ; si le split échoue, **tout l'audio est placé sur le premier clip** ; en cas de succès, le curseur séquentiel peut décaler les clips au-delà de leur scène ; l'ajustement des durées de scènes reste manuel | Requêtes par segment, ou fallback explicite + avertissement ; recaler/étendre les scènes automatiquement |
+| P1-5 | Export lent et dépendant du premier plan | WebCodecs : plusieurs minutes constatées pour 45 s ; les `setTimeout(0)` de la boucle sont throttlés quand l'onglet est en arrière-plan ; fallback MediaRecorder en temps réel | Afficher une estimation, conseiller l'onglet actif, ou déporter l'encodage dans un Worker |
+| P1-6 | Serveur exposé | `app.listen(PORT, '0.0.0.0')`, aucune auth, aucun rate-limit sur `/api/voice/generate` | Bind `127.0.0.1` par défaut, token, rate-limit, validation de taille |
+| P1-7 | Assets morts | 130,8 Mo non référencés dans `public/` (5 vidéos, 3 PDF) | Supprimer ou déplacer hors build |
+| P1-8 | Accessibilité | Modales sans focus trap, `aria` rares | Focus trap, `role="dialog"`, Échap, labels |
+| P1-9 | Erreurs silencieuses | `catch {}` sur localStorage et sur le chargement d'images | Logger et afficher un toast |
+
+### P2 — dette technique / finition
+
+- README générique et `package.json` `react-example`.
+- `strict` TypeScript absent.
+- Pas de tests ni de lint réel.
+- Duplication de helpers dans les renderers.
+- `key={idx}` sur listes éditables.
+- `mp4-muxer` déprécié.
+- Bundle 1,94 Mo sans code splitting.
+- Warning `__dirname` dans `vite.config.ts`.
+- `npm run clean` non portable Windows.
+- `npm start` = `node server.ts` exige le support TypeScript natif de Node (par défaut à partir de Node 23.6 ; expérimental en 22.6) ; le README et le `.bat` exporté annoncent Node 18+, ce qui échouera sur Node 18/20.
+- Cache TTS en mémoire non borné (`clipCache`) : croissance mémoire sur sessions longues.
+- Absence de dépôt Git et de `.env` (bon pour le secret, mais `.env.example` à compléter).
+- `voiceReady:false` sans message d'onboarding clair au premier lancement.
+
+---
+
+## 8. Sécurité
+
+### Ce qui est bien fait
+
+- La clé `GEMINI_API_KEY` reste côté serveur (`server.ts`), jamais exposée au client.
+- `.env` absent du dépôt, `.env.example` fourni.
+- Pas de secret en dur dans le code.
+- Les erreurs TTS sont remontées à l'UI sans fuite de stack.
+
+### Points de vigilance
+
+| Risque | Détail | Recommandation |
+|---|---|---|
+| Exposition réseau | `0.0.0.0` → accessible depuis le LAN | Bind `127.0.0.1` par défaut, opt-in explicite |
+| Abus TTS | Aucune auth ni rate-limit sur `/api/voice/generate` | Token de session, quota par IP, limite de caractères |
+| Payload | Limite JSON 2 Mo, pas de validation stricte du schéma | Validation (zod), taille de texte max, liste blanche de voix |
+| Coût | Chaque appel Gemini est facturé | Compteur, cache, mode démo sans clé |
+| En-têtes | Pas de CSP / Helmet | Ajouter Helmet en production |
+| Upload | Images en data URLs, pas de validation MIME/taille | Vérifier type et dimensions |
+| Dépendances | `mp4-muxer` déprécié | Migrer vers Mediabunny |
+
+---
+
+## 9. Performance et poids
+
+| Métrique | Valeur constatée | Commentaire |
+|---|---|---|
+| Boucle de preview | `requestAnimationFrame`, `setTime` à chaque frame | Re-render React complet à 60 Hz |
+| Composants re-rendus | 3 composants de 1 500+ lignes | Goulot principal |
+| Bundle JS | 1,94 Mo (449,7 ko gzip) | Avertissement Vite > 500 ko |
+| CSS | 49,6 ko (9 ko gzip) | Correct |
+| `dist/` | 138,5 Mo | Dominé par `public/` copié tel quel |
+| `public/` | 133,6 Mo, dont 130,8 Mo inutilisés | 98 % de poids mort |
+| `node_modules` | 194,9 Mo | Normal pour la stack |
+| Build | 5,2 s | Rapide |
+| Export MP4 | 30 fps, 6,5 Mb/s, AAC 192 kb/s | ~30–36 Mo pour 45 s en 720p selon le débit réel |
+| Fallback export | Temps réel | 45 s d'attente pour 45 s de vidéo |
+
+**Leviers immédiats :** supprimer les 9 fichiers non référencés, découper les modales en `lazy()`, mémoïser les composants, sortir `time` du state global ou ne re-rendre que le canvas.
+
+---
+
+## 10. Plan d'action priorisé
+
+| Priorité | Action | Effort | Impact |
+|---|---|---|---|
+| 1 | Corriger le conflit `esbuild`/Vite (`overrides` ou upgrade) | 15 min | Installation reproductible |
+| 2 | Aligner la promesse fps : export 60 fps **ou** communication 30 fps | 30 min – 2 h | Honnêteté produit |
+| 3 | Compléter le ZIP VS Code (serveur + assets + deps) ou le renommer | 2 – 4 h | Export utilisable |
+| 4 | Autosave IndexedDB + `beforeunload` + erreurs de quota visibles | 0,5 – 1 j | Fiabilité perçue |
+| 5 | `React.memo` + isolation du temps + découpage des gros composants | 1 – 2 j | Fluidité |
+| 6 | Sécuriser le serveur (bind local, token, rate-limit, validation) | 0,5 j | Sécurité |
+| 7 | TTS par segment ou fallback explicite | 0,5 – 1 j | Qualité voix |
+| 8 | Nettoyer `public/` (130,8 Mo) et activer le code splitting | 1 h | Poids / chargement |
+| 9 | Undo/redo, tests, ESLint/Prettier, `strict` | 2 – 3 j | Maintenabilité |
+| 10 | Accessibilité des modales et boutons icône | 0,5 j | Conformité |
+
+---
+
+## 11. Conclusion
+
+**Studio Motion HC est un produit ambitieux et déjà très abouti.** La promesse — produire une vidéo client complète, éditée directement sur l'image, avec voix, musique et export MP4 — est tenue dans les faits. Le code est propre, typé, cohérent, et l'expérience utilisateur est largement supérieure à celle d'un prototype.
+
+Les réserves sont moins fonctionnelles que « productisation » : installation fragile, fps surestimé, export de code incomplet, persistance légère, performance React perfectible et serveur à durcir. Ce sont des chantiers bien identifiés, pour la plupart de quelques heures à deux jours.
+
+**En l'état :** excellent outil interne / vitrine de savoir-faire, prêt pour des démonstrations et de la production assistée.
+**Pour une mise en production autonome :** traiter les P0 puis les P1 sécurité/fiabilité, et communiquer honnêtement sur les capacités réelles (30 fps, export modèle, clé Gemini requise).
+
+---
+
+## Annexe A — Commandes utiles
+
+```bash
+# Installation (contournement obligatoire aujourd'hui)
+npm install --legacy-peer-deps
+
+# Développement
+npm run dev            # http://localhost:3000
+
+# Vérification types
+npx tsc --noEmit
+
+# Build + production
+npm run build
+NODE_ENV=production PORT=3001 node server.ts
+
+# Windows PowerShell
+$env:NODE_ENV='production'; $env:PORT='3001'; node server.ts
+
+# Santé
+curl http://localhost:3000/api/health
+```
+
+## Annexe B — Configuration voix
+
+```bash
+# .env à la racine
+GEMINI_API_KEY=votre_cle
+```
+
+Sans clé, l'application reste pleinement utilisable (édition, musique, SFX, export), seule la synthèse vocale IA est désactivée ; micro et import restent disponibles.
+
+## Annexe C — Fichiers clés
+
+| Fichier | Rôle |
+|---|---|
+| `src/App.tsx` | État global, boucle, workspaces, sauvegarde, exports |
+| `src/data/presets.ts` | 11 styles, 11 presets, timeline, formats, brief |
+| `src/motion/renderStudioFrame.ts` | Routeur de rendu des 11 moteurs |
+| `src/motion/studioExporter.ts` | Export MP4 WebCodecs + fallback |
+| `src/audio/soundEngine.ts` | Musique synthétisée, SFX, mix, ducking, WAV |
+| `src/audio/narrationScripts.ts` | TTS Gemini, découpage, cache |
+| `src/utils/projectExporter.ts` | ZIP « Studio VS Code » |
+| `server.ts` | Express, Vite middleware, API santé et voix |
+
+---
+
+*Rapport établi après exécution réelle de l'application, build de production et revue de code. Les mesures de taille et de temps sont celles de la machine d'audit.*

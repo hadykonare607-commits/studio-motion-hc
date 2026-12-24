@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Troiscoups — Avant / Après · HD Creative House</title>
+    <link rel="icon" href="/favicon.png" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f4f7ff;
+        --muted: #8b96ad;
+        --line: rgba(255, 255, 255, 0.12);
+        --accent: #7aa2ff;
+        --cobalt: #1645d8;
+        --bg: #05070d;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(1000px 520px at 8% -12%, rgba(22, 69, 216, 0.32), transparent 62%),
+          radial-gradient(760px 440px at 96% 4%, rgba(122, 162, 255, 0.16), transparent 60%),
+          radial-gradient(900px 600px at 50% 118%, rgba(22, 69, 216, 0.14), transparent 65%),
+          var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", Inter, system-ui, sans-serif;
+        padding: 46px 50px 58px;
+      }
+      .wrap { max-width: 1320px; margin: 0 auto; }
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 28px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--line);
+      }
+      .eyebrow {
+        font: 600 11px/1 Consolas, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 10px 0 0;
+        font-size: clamp(30px, 3.4vw, 44px);
+        letter-spacing: -0.04em;
+        line-height: 0.98;
+        font-weight: 800;
+      }
+      h1 em { font-style: normal; color: var(--accent); }
+      .lede {
+        margin: 12px 0 0;
+        max-width: 620px;
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+      .specs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+      .chip {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.045);
+        border-radius: 999px;
+        padding: 8px 13px;
+        font: 600 11px/1 Consolas, monospace;
+        color: #d7dfef;
+        white-space: nowrap;
+      }
+      .chip.hot { border-color: rgba(122, 162, 255, 0.45); color: #cfe0ff; background: rgba(22, 69, 216, 0.18); }
+
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+      .row-label {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 10px;
+        font: 700 11px/1 Consolas, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9aa6bd;
+      }
+      .row-label b { color: var(--accent); font-weight: 700; }
+      .row-label::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+
+      figure { margin: 0; }
+      .frame {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        background: #000;
+        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.5);
+      }
+      .media { aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+      .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .frame .meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 14px;
+        border-top: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .frame .meta .desc { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .frame .meta .spec {
+        flex: none;
+        font: 600 10px/1 Consolas, monospace;
+        letter-spacing: 0.06em;
+        color: #6b768c;
+        white-space: nowrap;
+      }
+      .tag {
+        font: 700 10px/1 Consolas, monospace;
+        letter-spacing: 0.12em;
+        padding: 6px 9px;
+        border-radius: 6px;
+        flex: none;
+      }
+      .tag.before { color: #ffc0c8; background: rgba(244, 63, 94, 0.12); }
+      .tag.after { color: #a7f3c0; background: rgba(34, 197, 94, 0.12); }
+      .tag.detail { color: #cfe0ff; background: rgba(122, 162, 255, 0.14); }
+
+      .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+
+      .notes {
+        margin-top: 34px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .notes > div {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px 20px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+      }
+      .notes h3 { margin: 0 0 9px; font-size: 13px; letter-spacing: 0.02em; }
+      .notes p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+      .notes code { color: #cfe0ff; font-family: Consolas, monospace; font-size: 11.5px; }
+
+      .player {
+        margin-top: 34px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        overflow: hidden;
+        background: #000;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+      }
+      .player video { display: block; width: 100%; background: #000; }
+      .player .bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--line);
+        font: 600 11px/1 Consolas, monospace;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+      }
+      .player .bar strong { color: #dbe6ff; }
+
+      footer {
+        margin-top: 30px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        color: #6b768c;
+        font: 500 11px/1.6 Consolas, monospace;
+        letter-spacing: 0.04em;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+
+      @media (max-width: 900px) {
+        body { padding: 28px 20px 40px; }
+        .grid, .scenes, .notes { grid-template-columns: 1fr; }
+        header { flex-direction: column; align-items: flex-start; }
+        .specs { justify-content: flex-start; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <div class="eyebrow">Template 02 · Troiscoups Motion UI</div>
+          <h1>Quality lift — <em>avant / après</em></h1>
+          <p class="lede">
+            Même concept, même écriture, même template. Seul le rendu change : image 1080p60,
+            transitions scéniques, direction artistique, typographie complète et sound design
+            échantillonné.
+          </p>
+        </div>
+        <div class="specs">
+          <span class="chip hot">1920 × 1080</span>
+          <span class="chip">60 fps</span>
+          <span class="chip">H.264 · 14 Mb/s</span>
+          <span class="chip">AAC 48 kHz</span>
+          <span class="chip">45 s</span>
+        </div>
+      </header>
+
+      <section class="grid">
+        <div class="row-label"><b>01</b> Accroche</div>
+        <figure class="frame">
+          <div class="media"><img src="/demo/avant-hook.jpg" alt="Accroche avant" /></div>
+          <figcaption class="meta">
+            <span class="tag before">AVANT</span>
+            <span class="desc">Carte centrée · texte coupé</span>
+            <span class="spec">720p · 30 fps</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/apres-hook.jpg" alt="Accroche après" /></div>
+          <figcaption class="meta">
+            <span class="tag after">APRÈS</span>
+            <span class="desc">Typo complète · caption scrim</span>
+            <span class="spec">1080p · 60 fps</span>
+          </figcaption>
+        </figure>
+
+        <div class="row-label"><b>02</b> Tension</div>
+        <figure class="frame">
+          <div class="media"><img src="/demo/avant-tension.jpg" alt="Tension avant" /></div>
+          <figcaption class="meta">
+            <span class="tag before">AVANT</span>
+            <span class="desc">Fond plat · photo flottante</span>
+            <span class="spec">720p</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/apres-tension.jpg" alt="Tension après" /></div>
+          <figcaption class="meta">
+            <span class="tag after">APRÈS</span>
+            <span class="desc">Grille cinéma · accent cobalt</span>
+            <span class="spec">1080p · 60 fps</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="scenes">
+        <div class="row-label"><b>03</b> Le système de scènes</div>
+
+        <figure class="frame">
+          <div class="media"><img src="/demo/apres-solution.jpg" alt="Solution" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">SOLUTION</span>
+            <span class="desc">4 réglages, une seule lecture</span>
+            <span class="spec">Entrée zoom-flash</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/apres-metrics.jpg" alt="Chiffres clés" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">CHIFFRES</span>
+            <span class="desc">60 i/s · 100 % · 4K</span>
+            <span class="spec">Entrée wipe</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/apres-team.jpg" alt="Équipe" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">ÉQUIPE</span>
+            <span class="desc">Portraits étalonnés, cadres premium</span>
+            <span class="spec">Zoom-flash</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/apres-cta.jpg" alt="Appel à l'action" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">CTA</span>
+            <span class="desc">Slogan 112 px · carte contact</span>
+            <span class="spec">Entrée iris</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="notes">
+        <div>
+          <h3>Image</h3>
+          <p>
+            Rendu en 1,5× puis export 1920 × 1080 à 60 fps et 14 Mb/s. Le grain, la vignette
+            et les fonds cinéma sont calculés par frame, pas appliqués en post.
+          </p>
+        </div>
+        <div>
+          <h3>Transitions</h3>
+          <p>
+            Whip pan, zoom-flash, wipe, push vertical et iris relient les 7 scènes en 0,52 s.
+            La scène sortante est composée hors écran, donc le rendu reste déterministe.
+          </p>
+        </div>
+        <div>
+          <h3>Son</h3>
+          <p>
+            Les 9 MP3 de <code>/assets/sfx</code> remplacent les bips synthétiques : layering
+            sub, reverb de scène, limiteur de mastering, cues calés sur les transitions.
+          </p>
+        </div>
+      </section>
+
+      <section class="player">
+        <video controls preload="metadata" poster="/demo/apres-hook.jpg" src="/demo/troiscoups-1080p60.mp4"></video>
+        <div class="bar">
+          <strong>MASTER MP4</strong>
+          <span>1920 × 1080 · 60 fps · H.264 / AAC · 45 s</span>
+          <span style="margin-left: auto"><a href="/demo/troiscoups-1080p60.mp4" download>Télécharger</a></span>
+        </div>
+      </section>
+
+      <footer>
+        <span>Troiscoups · Quality lift · première passe · HD Creative House</span>
+        <span><a href="/framelab.html?t=2.6" target="_blank" rel="noreferrer">Frame lab 1080p</a> · <a href="/" target="_blank" rel="noreferrer">Studio Motion · HD Creative House</a> · <a href="/comparaison-cabinet-hc.html" target="_blank" rel="noreferrer">Cabinet HC</a></span>
+      </footer>
+    </div>
+  </body>
+</html>

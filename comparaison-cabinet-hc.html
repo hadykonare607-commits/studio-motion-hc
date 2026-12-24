@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cabinet HC — Avant / Après · HD Creative House</title>
+    <link rel="icon" href="/favicon.png" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f7f4f5;
+        --muted: #bfb0b8;
+        --soft: #a48d99;
+        --line: rgba(240, 144, 188, 0.2);
+        --line-strong: rgba(240, 144, 188, 0.46);
+        --accent: #f090bc;
+        --accent-soft: #fbc7df;
+        --rose-deep: #b23a72;
+        --bg: #0b090a;
+        --panel: #120d10;
+        --ink-on-rose: #171316;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(1050px 560px at 6% -14%, rgba(240, 144, 188, 0.17), transparent 62%),
+          radial-gradient(780px 460px at 97% 2%, rgba(251, 199, 223, 0.09), transparent 60%),
+          radial-gradient(920px 620px at 52% 118%, rgba(178, 58, 114, 0.16), transparent 66%),
+          var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", Inter, system-ui, sans-serif;
+        padding: 46px 50px 58px;
+      }
+      .wrap { max-width: 1320px; margin: 0 auto; }
+      .brand { display: inline-flex; align-items: center; margin-bottom: 22px; }
+      .brand img { height: 44px; width: auto; display: block; }
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 28px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--line);
+      }
+      .eyebrow {
+        font: 600 11px/1.5 Consolas, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 10px 0 0;
+        font-size: clamp(30px, 3.4vw, 44px);
+        letter-spacing: -0.04em;
+        line-height: 0.98;
+        font-weight: 800;
+      }
+      h1 em { font-style: normal; color: var(--accent); }
+      .lede {
+        margin: 12px 0 0;
+        max-width: 660px;
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+      .specs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+      .chip {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 999px;
+        padding: 7px 10px;
+        font: 600 10.5px/1 Consolas, monospace;
+        color: #f1e3ea;
+        white-space: nowrap;
+      }
+      .chip.hot { border-color: var(--line-strong); color: var(--accent-soft); background: rgba(240, 144, 188, 0.14); }
+
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+      .row-label {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 10px;
+        font: 700 11px/1 Consolas, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #c9a9b9;
+      }
+      .row-label b { color: var(--accent); font-weight: 700; }
+      .row-label::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+
+      figure { margin: 0; }
+      .frame {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        background: #000;
+        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55);
+      }
+      .media { aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+      .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .frame .meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 14px;
+        border-top: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .frame .meta .desc { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .frame .meta .spec {
+        flex: none;
+        font: 600 10px/1 Consolas, monospace;
+        letter-spacing: 0.06em;
+        color: var(--soft);
+        white-space: nowrap;
+      }
+      .tag {
+        font: 700 10px/1 Consolas, monospace;
+        letter-spacing: 0.12em;
+        padding: 6px 9px;
+        border-radius: 6px;
+        flex: none;
+      }
+      .tag.before { color: #ffc0c8; background: rgba(244, 63, 94, 0.12); }
+      .tag.after { color: #a7f3c0; background: rgba(34, 197, 94, 0.12); }
+      .tag.detail { color: var(--accent-soft); background: rgba(240, 144, 188, 0.15); }
+
+      .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+
+      .notes {
+        margin-top: 34px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .notes > div {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px 20px;
+        background: linear-gradient(180deg, rgba(240, 144, 188, 0.06), rgba(255, 255, 255, 0.015));
+      }
+      .notes h3 { margin: 0 0 9px; font-size: 13px; letter-spacing: 0.02em; color: var(--accent-soft); }
+      .notes p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+      .notes code { color: var(--accent-soft); font-family: Consolas, monospace; font-size: 11.5px; }
+      .swatch {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        margin: 0 3px 0 1px;
+        vertical-align: -0.5px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+      }
+
+      .player {
+        margin-top: 34px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        overflow: hidden;
+        background: #000;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+      .player video { display: block; width: 100%; background: #000; }
+      .player .bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--line);
+        font: 600 11px/1 Consolas, monospace;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+      }
+      .player .bar strong { color: var(--accent-soft); }
+
+      footer {
+        margin-top: 30px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        color: var(--soft);
+        font: 500 11px/1.6 Consolas, monospace;
+        letter-spacing: 0.04em;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      a { color: var(--accent-soft); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+
+      @media (max-width: 900px) {
+        body { padding: 28px 20px 40px; }
+        .grid, .scenes, .notes { grid-template-columns: 1fr; }
+        header { flex-direction: column; align-items: flex-start; }
+        .specs { justify-content: flex-start; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="brand"><img src="/brand/hd-creative-house-light.png" alt="HD Creative House" /></div>
+      <header>
+        <div>
+          <div class="eyebrow">HD Creative House · Studio Motion · Template 03 — Cabinet HC · Data &amp; Influence</div>
+          <h1>Cabinet HC — <em>avant / après</em></h1>
+          <p class="lede">
+            Même concept, même récit, même template. Seul le rendu change : image 1080p60,
+            fond noir chaud à orbites roses, transitions scéniques, typographie complète,
+            captions éditoriales et mastering audio — avec l’identité HD Creative House
+            (noir, blanc &amp; rose signature).
+          </p>
+        </div>
+        <div class="specs">
+          <span class="chip hot">1920 × 1080</span>
+          <span class="chip">60 fps</span>
+          <span class="chip">H.264 · 8,5 Mb/s</span>
+          <span class="chip">AAC 48 kHz · 192 kb/s</span>
+          <span class="chip">−15,9 LUFS</span>
+          <span class="chip">45 s</span>
+        </div>
+      </header>
+
+      <section class="grid">
+        <div class="row-label"><b>01</b> Accroche</div>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/avant-hook.jpg" alt="Accroche Cabinet HC avant" /></div>
+          <figcaption class="meta">
+            <span class="tag before">AVANT</span>
+            <span class="desc">Carte centrée · halos dorés épais</span>
+            <span class="spec">720p · 30 fps</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/apres-hook.jpg" alt="Accroche Cabinet HC après" /></div>
+          <figcaption class="meta">
+            <span class="tag after">APRÈS</span>
+            <span class="desc">Orbites roses fines · badge HD · caption éditoriale</span>
+            <span class="spec">1080p · 60 fps</span>
+          </figcaption>
+        </figure>
+
+        <div class="row-label"><b>02</b> Problème &amp; tension</div>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/avant-tension.jpg" alt="Tension Cabinet HC avant" /></div>
+          <figcaption class="meta">
+            <span class="tag before">AVANT</span>
+            <span class="desc">Carte flottante · fond plat</span>
+            <span class="spec">720p</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/apres-tension.jpg" alt="Tension Cabinet HC après" /></div>
+          <figcaption class="meta">
+            <span class="tag after">APRÈS</span>
+            <span class="desc">Scrim clair · grain et vignette douce</span>
+            <span class="spec">1080p · 60 fps</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="scenes">
+        <div class="row-label"><b>03</b> Le système de scènes</div>
+
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/apres-transition.jpg" alt="Transition rose" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">TRANSITION</span>
+            <span class="desc">Rose wipe entre deux phases</span>
+            <span class="spec">0,62 s</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/apres-solution.jpg" alt="Solution" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">SOLUTION</span>
+            <span class="desc">Courbe « com au hasard → stratégie »</span>
+            <span class="spec">Entrée push-up</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/apres-metrics.jpg" alt="Chiffres clés" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">CHIFFRES</span>
+            <span class="desc">4 h · 360° · 100 % · mockup téléphone</span>
+            <span class="spec">Entrée zoom-flash</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/apres-pillars.jpg" alt="Offres et piliers" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">PILIERS</span>
+            <span class="desc">Offres complètes, rangées progressives</span>
+            <span class="spec">Entrée rose wipe</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/apres-team.jpg" alt="Contrats et atouts" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">PREUVES</span>
+            <span class="desc">96 % de satisfaction · jauge rose</span>
+            <span class="spec">Entrée zoom-flash</span>
+          </figcaption>
+        </figure>
+        <figure class="frame">
+          <div class="media"><img src="/demo/cabinet/apres-cta.jpg" alt="Appel à l'action" /></div>
+          <figcaption class="meta">
+            <span class="tag detail">CTA</span>
+            <span class="desc">Monogramme HD · signature + contacts, sans caption</span>
+            <span class="spec">Entrée iris</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="notes">
+        <div>
+          <h3>Image</h3>
+          <p>
+            Fond noir chaud dégradé, trois orbites roses fines et key light discret remplacent
+            les gros halos. Rendu 1,5× puis export 1920 × 1080 à 60 fps, grain et vignette
+            calculés par frame. Palette HD Creative House :
+            <span class="swatch" style="background:#0b090a"></span><code>#0b090a</code> noir,
+            <span class="swatch" style="background:#f7f4f5"></span><code>#f7f4f5</code> blanc atelier,
+            <span class="swatch" style="background:#f090bc"></span><code>#f090bc</code> rose signature,
+            <span class="swatch" style="background:#fbc7df"></span><code>#fbc7df</code> rose poudré.
+          </p>
+        </div>
+        <div>
+          <h3>Transitions</h3>
+          <p>
+            Rose wipe (<code>accent-wipe</code>), push vertical, zoom-flash et iris relient les
+            7 scènes en 0,62 s. Les bascules de phases utilisent dissolve, soft-wipe et iris
+            en 0,36–0,44 s.
+          </p>
+        </div>
+        <div>
+          <h3>Son</h3>
+          <p>
+            Pack <code>prestige-piano</code>, vrais échantillons de <code>/assets/sfx</code>,
+            layering discret, reverb de scène et limiteur de mastering. Bus à −15,9 LUFS,
+            LRA 5,0 LU, crête +0,3 dBFS, AAC 48 kHz stéréo 192 kb/s.
+          </p>
+        </div>
+      </section>
+
+      <section class="player">
+        <video controls preload="metadata" poster="/demo/cabinet/apres-hook.jpg" src="/demo/cabinet-hc-1080p60.mp4"></video>
+        <div class="bar">
+          <strong>MASTER MP4</strong>
+          <span>1920 × 1080 · 60 fps · H.264 8,5 Mb/s / AAC 192 kb/s · 45,01 s · 46,4 Mo</span>
+          <span style="margin-left: auto"><a href="/demo/cabinet-hc-1080p60.mp4" download>Télécharger</a></span>
+        </div>
+      </section>
+
+      <footer>
+        <span>HD Creative House · Cabinet HC · Quality lift · noir, blanc &amp; rose signature</span>
+        <span><a href="/framelab.html?style=cabinet-hc&amp;t=9.5" target="_blank" rel="noreferrer">Frame lab 1080p</a> · <a href="/" target="_blank" rel="noreferrer">Studio Motion · HD Creative House</a> · <a href="/comparaison.html" target="_blank" rel="noreferrer">Troiscoups</a></span>
+      </footer>
+    </div>
+  </body>
+</html>

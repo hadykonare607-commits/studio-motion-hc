@@ -1,0 +1,6 @@
+{
+  "name": "Cabinet HC — Présentation Motion Design",
+  "description": "Film promotionnel en motion design 60fps pour Cabinet HC : Stratégie, Data & Communication d'Impact — Du Diagnostic à l'Influence.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

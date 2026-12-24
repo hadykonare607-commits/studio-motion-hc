@@ -1,0 +1,25 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Sorties et artefacts locaux
+.aistudio/
+exports/
+public/demo/
+
+# Assets AI Studio non référencés par l'application (poids mort, conservés en local)
+public/assets/aistudio/2Plan_de_travail_1_00895f75.png
+public/assets/aistudio/Association_Renaitre_Presentation_6509a98e.pdf
+public/assets/aistudio/Carte_Visite_Cabinet_HC_Impression_f8292f5d.pdf
+public/assets/aistudio/Enregistrement_2026-11-27_170515_8ff59445.mp4
+public/assets/aistudio/Enregistrement_2026-11-28_000124_5442e3bb.mp4
+public/assets/aistudio/WhatsApp_Video_2026-11-02_at_12.24.08_8b56d453.mp4
+public/assets/aistudio/presentation_cabinet_ch_0a75c4cf.pdf
+public/assets/aistudio/snaptik_7708050001745792263_v3_64b0dbac.mp4
+public/assets/aistudio/v26044gc0000dbqto0fog65mbst7mkkg_e9c90527.mp4
+public/assets/aistudio/v26044gc0000dbrkj37og65h60qu0o6g_0ffc7c69.mp4
