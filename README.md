@@ -9,11 +9,11 @@ Application React 19 + Vite 8 + TypeScript + Tailwind 4 servie par un serveur Ex
 Prérequis : Node.js 24 (ou 22.18+ pour l'exécution TypeScript native) et npm.
 
 ```bash
-npm install --legacy-peer-deps
+npm install
 npm run dev        # http://localhost:3000
 ```
 
-`npm install` sans `--legacy-peer-deps` échoue encore (conflit `esbuild` / Vite 8, P0-1 de l'audit).
+Node.js 24 est recommandé (Node 22.18+ fonctionne aussi). L'installation standard est réparée depuis le 24/12/2026 (`esbuild` aligné sur Vite 8, plus besoin de `--legacy-peer-deps`).
 
 ## Voix off Gemini (optionnelle)
 
@@ -38,7 +38,7 @@ Le serveur sert alors `dist/` et expose `/api/health` et `/api/voice/generate`.
 
 Le fichier [`render.yaml`](render.yaml) décrit le service web `studio-motion-hc` (plan gratuit, région Francfort, Node 24) :
 
-- build : `npm install --legacy-peer-deps --include=dev && npm run build`
+- build : `npm install --include=dev && npm run build`
 - start : `NODE_ENV=production npm start`
 - santé : `/api/health`
 - redéploiement automatique à chaque push sur `main`
