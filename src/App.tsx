@@ -25,6 +25,12 @@ import {
   VideoStyleId,
 } from '@/src/types/studio';
 import { exportStudioSourceZip } from '@/src/utils/projectExporter';
+import {
+  hasIdbRefsInProject,
+  hydrateProjectAudio,
+  prepareProjectAudioForStorage,
+  sanitizeProjectDeadBlobs,
+} from '@/src/utils/mediaStore';
 
 const STORAGE_KEY = 'studio_motion_hc_saved_v1';
 const AUTOSAVE_KEY = 'studio_motion_hc_autosave_v1';
@@ -37,39 +43,30 @@ interface AutosaveEnvelope {
   lostBlobMedia?: boolean;
 }
 
-function isBlobUrl(url: string | null | undefined): boolean {
-  return typeof url === 'string' && url.startsWith('blob:');
+/** Message affiché quand une piste audio locale n'est pas (ou plus) disponible. */
+function audioUnavailableMessage(count?: number): string {
+  const prefix =
+    count && count > 1
+      ? `${count} pistes audio locales (voix, musique, micro) sont introuvables`
+      : 'Une piste audio locale (voix, musique, micro) est introuvable';
+  return `${prefix} dans le stockage du navigateur : réimportez-la ou régénérez-la si nécessaire.`;
 }
 
-/** Retire les URLs `blob:` mortes après rechargement (voix/musique/SFX importés) avant persistance. */
-function stripDeadBlobUrls(project: StudioProject): { project: StudioProject; stripped: boolean } {
-  const mix = project.audioMix;
-  if (!mix) return { project, stripped: false };
-  let stripped = false;
-  const nextMix: StudioProject['audioMix'] = { ...mix };
+/** Message affiché quand une piste audio n'a pas pu être stockée durablement. */
+function audioNotPersistedMessage(count: number): string {
+  return count > 1
+    ? `${count} pistes audio locales n’ont pas pu être stockées durablement (IndexedDB indisponible ou plein) : elles seront perdues au rechargement.`
+    : 'Une piste audio locale n’a pas pu être stockée durablement (IndexedDB indisponible ou plein) : elle sera perdue au rechargement.';
+}
 
-  if (isBlobUrl(nextMix.customMusicUrl)) {
-    nextMix.customMusicUrl = null;
-    nextMix.customMusicName = null;
-    stripped = true;
+/** Prépare une liste de projets pour `localStorage` (blobs audio → références IndexedDB). */
+async function persistSavedList(list: StudioProject[]): Promise<StudioProject[]> {
+  const out: StudioProject[] = [];
+  for (const item of list) {
+    const { project: persisted } = await prepareProjectAudioForStorage(item);
+    out.push(persisted);
   }
-  if (nextMix.musicSource === 'custom' && !nextMix.customMusicUrl) {
-    nextMix.musicSource = 'preset';
-  }
-  if (isBlobUrl(nextMix.voiceUrl)) {
-    nextMix.voiceUrl = null;
-    stripped = true;
-  }
-  if (nextMix.voiceClips?.some((clip) => isBlobUrl(clip.audioUrl))) {
-    nextMix.voiceClips = nextMix.voiceClips.filter((clip) => !isBlobUrl(clip.audioUrl));
-    stripped = true;
-  }
-  if (nextMix.customSfxEvents?.some((ev) => isBlobUrl(ev.audioUrl))) {
-    nextMix.customSfxEvents = nextMix.customSfxEvents.filter((ev) => !isBlobUrl(ev.audioUrl));
-    stripped = true;
-  }
-
-  return stripped ? { project: { ...project, audioMix: nextMix }, stripped: true } : { project, stripped: false };
+  return out;
 }
 
 function loadAutosavedProject(): { project: StudioProject; lostBlobMedia: boolean } | null {
@@ -82,13 +79,16 @@ function loadAutosavedProject(): { project: StudioProject; lostBlobMedia: boolea
     if (!VIDEO_STYLES.some((style) => style.id === saved.styleId)) return null;
 
     const base = getDefaultPresetForStyle(saved.styleId);
-    const project: StudioProject = {
+    const merged: StudioProject = {
       ...base,
       ...saved,
       styleId: base.styleId,
       audioMix: { ...DEFAULT_AUDIO_MIX, ...base.audioMix, ...(saved.audioMix ?? {}) },
     };
-    return { project, lostBlobMedia: Boolean(parsed?.lostBlobMedia) };
+    // Au démarrage, toute URL `blob:` restante provient d'une session précédente : elle est morte.
+    // Les références `idb://` sont conservées et résolues ensuite via IndexedDB.
+    const { project, stripped } = sanitizeProjectDeadBlobs(merged);
+    return { project, lostBlobMedia: Boolean(parsed?.lostBlobMedia) || stripped };
   } catch (err) {
     console.warn('[Studio Motion HC] Autosave illisible, démarrage sur le preset par défaut.', err);
     return null;
@@ -153,7 +153,7 @@ export default function App() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw) as StudioProject[];
-      return Array.isArray(parsed) ? parsed.map((p) => stripDeadBlobUrls(p).project) : [];
+      return Array.isArray(parsed) ? parsed.map((p) => sanitizeProjectDeadBlobs(p).project) : [];
     } catch (err) {
       console.warn('[Studio Motion HC] Projets sauvegardés illisibles.', err);
       return [];
@@ -162,9 +162,7 @@ export default function App() {
   const [autosaveError, setAutosaveError] = useState<string | null>(null);
   const [savedError, setSavedError] = useState<string | null>(null);
   const [storageNotice, setStorageNotice] = useState<string | null>(() =>
-    autosaveBoot?.lostBlobMedia
-      ? 'Les pistes audio importées ou générées (voix, musique, micro) ne survivent pas au rechargement : réimportez-les si nécessaire.'
-      : null
+    autosaveBoot?.lostBlobMedia ? audioUnavailableMessage() : null
   );
 
   const [time, setTime] = useState(0);
@@ -195,6 +193,8 @@ export default function App() {
   const exportAbortRef = useRef<AbortController | null>(null);
   const timeRef = useRef(0);
   const lastFrameRef = useRef<number | null>(null);
+  const bootProjectRef = useRef<StudioProject | null>(autosaveBoot?.project ?? null);
+  const bootSavedProjectsRef = useRef<StudioProject[]>(savedProjects);
 
   const { slots, totalDuration } = useMemo(() => computeTimeline(project), [project]);
 
@@ -213,27 +213,101 @@ export default function App() {
     }
   }, [totalDuration]);
 
-  // Autosave du projet en cours (survit au rafraîchissement de l'onglet)
+  // Restaure les pistes audio persistées en IndexedDB du projet repris au démarrage
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    const bootProject = bootProjectRef.current;
+    if (!bootProject || !hasIdbRefsInProject(bootProject)) return;
+    let cancelled = false;
+    void (async () => {
       try {
-        const { project: cleanProject, stripped } = stripDeadBlobUrls(project);
-        const envelope: AutosaveEnvelope = {
-          version: 1,
-          savedAt: Date.now(),
-          project: cleanProject,
-          lostBlobMedia: stripped,
-        };
-        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(envelope));
-        setAutosaveError(null);
+        const { project: hydrated, missing } = await hydrateProjectAudio(bootProject);
+        if (cancelled) return;
+        if (hydrated.audioMix !== bootProject.audioMix) {
+          setProject((prev) =>
+            prev.audioMix === bootProject.audioMix
+              ? { ...prev, audioMix: hydrated.audioMix }
+              : prev
+          );
+          setWorkspacesByStyle((prev) => {
+            const current = prev[hydrated.styleId];
+            if (!current || current.audioMix !== bootProject.audioMix) return prev;
+            return {
+              ...prev,
+              [hydrated.styleId]: { ...current, audioMix: hydrated.audioMix },
+            };
+          });
+        }
+        if (missing > 0) setStorageNotice(audioUnavailableMessage(missing));
       } catch (err) {
-        console.warn('[Studio Motion HC] Sauvegarde automatique impossible.', err);
-        setAutosaveError(
-          'Sauvegarde automatique impossible : le stockage du navigateur est plein ou bloqué. Enregistrez votre projet ou allégez les médias importés avant de fermer l’onglet.'
-        );
+        console.warn('[Studio Motion HC] Restauration des pistes audio impossible.', err);
+        if (!cancelled) setStorageNotice(audioUnavailableMessage());
       }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Restaure les pistes audio IndexedDB des projets sauvegardés (chargés depuis localStorage)
+  useEffect(() => {
+    const pending = bootSavedProjectsRef.current.filter(hasIdbRefsInProject);
+    if (pending.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      let missing = 0;
+      const hydratedById = new Map<string, StudioProject>();
+      for (const item of pending) {
+        try {
+          const { project: hydrated, missing: itemMissing } = await hydrateProjectAudio(item);
+          hydratedById.set(item.id, hydrated);
+          missing += itemMissing;
+        } catch (err) {
+          console.warn('[Studio Motion HC] Restauration d’un projet sauvegardé impossible.', err);
+        }
+      }
+      if (cancelled) return;
+      if (hydratedById.size > 0) {
+        setSavedProjects((prev) => prev.map((item) => hydratedById.get(item.id) ?? item));
+      }
+      if (missing > 0) setStorageNotice(audioUnavailableMessage(missing));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Autosave du projet en cours (survit au rafraîchissement de l'onglet).
+  // Les pistes audio locales (`blob:`) sont stockées dans IndexedDB puis référencées en `idb://`.
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const { project: storedProject, stripped } = await prepareProjectAudioForStorage(project);
+          if (cancelled) return;
+          const envelope: AutosaveEnvelope = {
+            version: 1,
+            savedAt: Date.now(),
+            project: storedProject,
+            lostBlobMedia: stripped > 0,
+          };
+          localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(envelope));
+          if (cancelled) return;
+          setAutosaveError(null);
+          if (stripped > 0) setStorageNotice(audioNotPersistedMessage(stripped));
+        } catch (err) {
+          if (cancelled) return;
+          console.warn('[Studio Motion HC] Sauvegarde automatique impossible.', err);
+          setAutosaveError(
+            'Sauvegarde automatique impossible : le stockage du navigateur est plein ou bloqué. Enregistrez votre projet ou allégez les médias importés avant de fermer l’onglet.'
+          );
+        }
+      })();
     }, AUTOSAVE_DELAY_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [project]);
 
   // Avertit avant fermeture si l'autosave a échoué ou si un export est en cours
@@ -339,16 +413,21 @@ export default function App() {
     });
   }, []);
 
-  const handleLoadPreset = useCallback((preset: StudioProject) => {
-    const { project: cleanPreset, stripped } = stripDeadBlobUrls(preset);
-    if (stripped) {
-      setStorageNotice(
-        'Ce projet contenait des pistes audio locales (voix/musique) non conservées après rechargement : réimportez-les si nécessaire.'
-      );
+  const handleLoadPreset = useCallback(async (preset: StudioProject) => {
+    let loaded: StudioProject = preset;
+    if (hasIdbRefsInProject(loaded)) {
+      try {
+        const { project: hydrated, missing } = await hydrateProjectAudio(loaded);
+        loaded = hydrated;
+        if (missing > 0) setStorageNotice(audioUnavailableMessage(missing));
+      } catch (err) {
+        console.warn('[Studio Motion HC] Restauration des pistes audio du projet impossible.', err);
+        setStorageNotice(audioUnavailableMessage());
+      }
     }
     const normalized: StudioProject = {
-      ...cleanPreset,
-      audioMix: { ...DEFAULT_AUDIO_MIX, ...cleanPreset.audioMix },
+      ...loaded,
+      audioMix: { ...DEFAULT_AUDIO_MIX, ...loaded.audioMix },
     };
     setWorkspacesByStyle((prev) => ({
       ...prev,
@@ -395,17 +474,27 @@ export default function App() {
     setIsPlaying(true);
   }, []);
 
-  const handleSaveProject = useCallback(() => {
-    const copy: StudioProject = {
-      ...stripDeadBlobUrls(project).project,
-      id: project.id.startsWith('saved-') ? project.id : `saved-${Date.now()}`,
-    };
-    const filtered = savedProjects.filter((p) => p.id !== copy.id);
-    const next = [copy, ...filtered].slice(0, 15);
+  const handleSaveProject = useCallback(async () => {
+    const copyId = project.id.startsWith('saved-') ? project.id : `saved-${Date.now()}`;
+    // Copie en mémoire : garde les URLs `blob:` vivantes pour la session en cours.
+    const liveCopy: StudioProject = { ...project, id: copyId };
+    // Au-delà de 15 projets, les plus anciens sont oubliés : on nettoie la liste avant d'écrire.
+    const next = [liveCopy, ...savedProjects.filter((p) => p.id !== copyId)].slice(0, 15);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      let stripped = 0;
+      const preparedCopy = await prepareProjectAudioForStorage(liveCopy);
+      stripped += preparedCopy.stripped;
+      const persistedCopy = { ...preparedCopy.project, id: copyId };
+      const persistedList = [persistedCopy];
+      for (const item of next.slice(1)) {
+        const preparedItem = await prepareProjectAudioForStorage(item);
+        stripped += preparedItem.stripped;
+        persistedList.push(preparedItem.project);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedList));
       setSavedProjects(next);
       setSavedError(null);
+      if (stripped > 0) setStorageNotice(audioNotPersistedMessage(stripped));
     } catch (err) {
       console.warn('[Studio Motion HC] Enregistrement du projet impossible.', err);
       setSavedError(
@@ -414,10 +503,11 @@ export default function App() {
     }
   }, [project, savedProjects]);
 
-  const handleDeleteSaved = useCallback((id: string) => {
+  const handleDeleteSaved = useCallback(async (id: string) => {
     const next = savedProjects.filter((p) => p.id !== id);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const persistedList = await persistSavedList(next);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedList));
       setSavedProjects(next);
       setSavedError(null);
     } catch (err) {

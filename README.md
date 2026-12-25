@@ -15,6 +15,13 @@ npm run dev        # http://localhost:3000
 
 Node.js 24 est recommandé (Node 22.18+ fonctionne aussi). L'installation standard est réparée depuis le 24/12/2026 (`esbuild` aligné sur Vite 8, plus besoin de `--legacy-peer-deps`).
 
+## Persistance locale
+
+- **Projet en cours** : sauvegarde automatique dans `localStorage` (clé `studio_motion_hc_autosave_v1`, délai 500 ms) et restauration au rechargement de l'onglet ; erreurs de quota affichées dans l'interface.
+- **Projets sauvegardés** : jusqu'à 15 projets dans `localStorage` (clé `studio_motion_hc_saved_v1`).
+- **Pistes audio locales** (musique importée, voix off générée/micro/importée, clips voix, SFX importés) : les blobs sont stockés dans IndexedDB (base `studio-motion-hc-media`, store `blobs`) et référencés par `idb://<clé>` dans `localStorage`, puis restaurés en `blob:` au démarrage et au chargement d'un projet. Si IndexedDB est indisponible ou plein, un avis prévient que les pistes ne seront pas conservées après rechargement.
+- Limites connues : stockage propre au navigateur et à l'origine (pas de synchronisation entre appareils) ; les blobs orphelins (médias remplacés, projets supprimés) ne sont pas encore purgés automatiquement.
+
 ## Voix off Gemini (optionnelle)
 
 Copier `.env.example` vers `.env` puis renseigner :

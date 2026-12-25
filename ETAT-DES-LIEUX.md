@@ -7,12 +7,21 @@
 
 ---
 
+> **Mise à jour 25/12/2026 — persistance des pistes audio (IndexedDB)**
+>
+> - **P0-4 (suite)** : les pistes audio locales (musique importée, voix off générée/micro/importée, clips voix, SFX importés) ne sont plus perdues au rechargement. Lors de l'autosave et de l'enregistrement d'un projet, chaque URL `blob:` est copiée dans IndexedDB (base `studio-motion-hc-media`, store `blobs`) et remplacée dans `localStorage` par une référence stable `idb://<clé>` (`src/utils/mediaStore.ts`). Au démarrage et au chargement d'un projet sauvegardé, les références sont résolues en nouvelles URLs `blob:` (cache de session) ; les médias introuvables sont retirés avec un avis explicite.
+> - **Compatibilité** : les anciennes données contenant des URLs `blob:` mortes sont nettoyées au démarrage (avis affiché) ; si IndexedDB est indisponible ou plein, un avis prévient que les pistes ne seront pas conservées après rechargement et `lostBlobMedia` est positionné.
+> - **Limites restantes** : les blobs orphelins (médias remplacés ou projets supprimés) ne sont pas purgés automatiquement d'IndexedDB ; le stockage reste propre au navigateur et à l'origine (pas de synchronisation entre appareils).
+> - **Vérifié** : `tsc --noEmit`, `npm run build`, test navigateur local (import musique → autosave `idb://` + blob IndexedDB → rechargement → état React hydraté en `blob:` ; import clip voix ; sauvegarde projet puis relecture ; scénario média manquant → avis affiché et piste retirée ; ancien format `blob:` mort → nettoyé).
+>
+> ---
+>
 > **Mise à jour 24/12/2026 — état des P0 après déploiement**
 >
 > - **P0-1 (installation)** : corrigé — `esbuild` aligné sur `^0.28` (Vite 8), `npm install` standard passe, paquet renommé `studio-motion-hc`.
 > - **P0-2 (60 fps)** : le code actuel exporte en 60 fps (`studioExporter.ts` : `fps = 60`, superéchantillonnage 1,5×) ; le constat « 30 fps » ci-dessous est antérieur à la mise à jour du moteur d'export.
 > - **P0-3 (ZIP VS Code)** : corrigé — le ZIP inclut désormais `server.ts`, `vite.config.ts`, `render.yaml`, `.env.example`, les 49 assets utiles de `public/`, le fichier `src/utils/projectExporter.ts` (exclu auparavant par Vite car module courant) et les dépendances complètes (Express, Gemini, dotenv…). Vérifié par extraction, `npm install`, `tsc` et `vite build` sans erreur.
-> - **P0-4 (persistance)** : autosave du projet en cours (clé `studio_motion_hc_autosave_v1`, délai 500 ms, restaurée au rechargement), erreurs de quota visibles dans l'interface, avertissement `beforeunload` si l'autosave échoue ou pendant un export. Les URLs `blob:` mortes sont retirées à la persistance avec un avis explicite : les pistes audio importées/générées ne sont **pas** conservées après rechargement (persistance des blobs en IndexedDB reste à faire).
+> - **P0-4 (persistance)** : autosave du projet en cours (clé `studio_motion_hc_autosave_v1`, délai 500 ms, restaurée au rechargement), erreurs de quota visibles dans l'interface, avertissement `beforeunload` si l'autosave échoue ou pendant un export. Les URLs `blob:` mortes sont retirées à la persistance avec un avis explicite (depuis le 25/12, les blobs audio vivants sont persistés en IndexedDB — voir mise à jour ci-dessus).
 > - **Déploiement** : dépôt GitHub `hadykonare607-commits/studio-motion-hc`, service Render `https://studio-motion-hc.onrender.com`.
 
 ---
