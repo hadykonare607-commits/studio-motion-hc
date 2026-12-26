@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDimensionsForRatio } from '@/src/data/presets';
 import { DJIDA_BOUTIQUE_ALL_ASSET_URLS } from '@/src/motion/renderDjidaBoutiqueMaster';
 import { renderStudioFrame, StudioAssets } from '@/src/motion/renderStudioFrame';
+import {
+  compositeMotion3DCanvas,
+  Motion3DCompositor,
+} from '@/src/motion/motion3dEngine';
+import { projectNeedsMotion3D } from '@/src/motion/motion3dModel';
 import { ComputedSceneSlot, StudioProject } from '@/src/types/studio';
 
 interface StudioCanvasPreviewProps {
@@ -9,6 +14,7 @@ interface StudioCanvasPreviewProps {
   slots: ComputedSceneSlot[];
   time: number;
   showSubtitles: boolean;
+  isPlaying?: boolean;
 }
 
 function useLoadedImage(src: string | null): HTMLImageElement | null {
@@ -66,8 +72,11 @@ export function StudioCanvasPreview({
   slots,
   time,
   showSubtitles,
+  isPlaying = false,
 }: StudioCanvasPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const compositorRef = useRef<Motion3DCompositor | null>(null);
+  const [mediaTick, setMediaTick] = useState(0);
   const logoImg = useLoadedImage(project.logoUrl);
   const teamImg0 = useLoadedImage(project.team[0].photoUrl);
   const teamImg1 = useLoadedImage(project.team[1].photoUrl);
@@ -98,6 +107,19 @@ export function StudioCanvasPreview({
 
   const extraImages = useExtraImagesMap(extraUrls);
   const { w, h } = getDimensionsForRatio(project.aspectRatio);
+  const totalDuration = useMemo(
+    () => (slots.length > 0 ? slots[slots.length - 1].end : 45),
+    [slots]
+  );
+  const motionNeeded = projectNeedsMotion3D(project);
+
+  // Libère le contexte WebGL du moteur Motion 3D au démontage de l'aperçu.
+  useEffect(() => {
+    return () => {
+      compositorRef.current?.dispose();
+      compositorRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -116,7 +138,33 @@ export function StudioCanvasPreview({
     };
 
     renderStudioFrame(ctx, w, h, time, project, slots, assets, showSubtitles);
-  }, [w, h, time, project, slots, logoImg, teamImg0, teamImg1, extraImages, showSubtitles]);
+
+    if (!motionNeeded) return;
+    let compositor = compositorRef.current;
+    if (!compositor) {
+      compositor = new Motion3DCompositor();
+      compositor.setInvalidateCallback(() => setMediaTick((tick) => tick + 1));
+      compositorRef.current = compositor;
+    }
+    compositor.syncPreview(project, time, totalDuration, isPlaying);
+    const drawn3d = compositor.render(project, time, totalDuration, w, h);
+    if (drawn3d) compositeMotion3DCanvas(ctx, compositor.canvas, w, h);
+  }, [
+    w,
+    h,
+    time,
+    project,
+    slots,
+    totalDuration,
+    logoImg,
+    teamImg0,
+    teamImg1,
+    extraImages,
+    showSubtitles,
+    isPlaying,
+    motionNeeded,
+    mediaTick,
+  ]);
 
   const aspectClass =
     project.aspectRatio === '9:16'

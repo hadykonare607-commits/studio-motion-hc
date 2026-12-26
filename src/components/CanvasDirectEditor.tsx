@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUp,
   BadgePercent,
+  Box,
   Circle,
   ClipboardPaste,
   Copy,
@@ -26,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { CanvaLayersPanel } from '@/src/components/CanvaLayersPanel';
+import { Motion3DPanel } from '@/src/components/Motion3DPanel';
 import { StudioCanvasPreview } from '@/src/components/StudioCanvasPreview';
 import { DEFAULT_BACKGROUND_CONFIG, PRESET_BACKGROUNDS } from '@/src/data/sceneTemplates';
 import {
@@ -48,8 +50,10 @@ interface CanvasDirectEditorProps {
   activeSlot: ComputedSceneSlot;
   time: number;
   showSubtitles: boolean;
+  isPlaying: boolean;
   onChange: (updater: (prev: StudioProject) => StudioProject) => void;
   onPauseForEdit: () => void;
+  onSeek?: (timeSec: number) => void;
   onUnlockSound: () => void;
   onOpenSceneLibrary: () => void;
 }
@@ -120,14 +124,17 @@ export function CanvasDirectEditor({
   activeSlot,
   time,
   showSubtitles,
+  isPlaying,
   onChange,
   onPauseForEdit,
+  onSeek,
   onUnlockSound,
   onOpenSceneLibrary,
 }: CanvasDirectEditorProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [sceneEditMode, setSceneEditMode] = useState(true);
   const [showLayersPanel, setShowLayersPanel] = useState(false);
+  const [showMotion3DPanel, setShowMotion3DPanel] = useState(false);
   const [showBgPopover, setShowBgPopover] = useState(false);
   const [selectedOverlayId, setSelectedOverlayId] = useState<string | null>(null);
   const [editingOverlayId, setEditingOverlayId] = useState<string | null>(null);
@@ -144,6 +151,9 @@ export function CanvasDirectEditor({
   const dragRef = useRef<DragMode | null>(null);
 
   const overlays = project.overlays ?? [];
+  const motion3DEnabled = Boolean(project.motionScene?.enabled);
+  const motion3DLayerCount = project.motionScene?.layers.length ?? 0;
+  const totalDuration = slots.length > 0 ? slots[slots.length - 1].end : 45;
   const visibleOverlays = useMemo(
     () => overlays.filter((o) => o.scope === 'all' || o.scope === activeSlot.uid),
     [overlays, activeSlot.uid]
@@ -717,9 +727,38 @@ export function CanvasDirectEditor({
           <button
             type="button"
             onClick={() => {
+              const next = !showMotion3DPanel;
+              setShowMotion3DPanel(next);
+              if (next) {
+                setShowLayersPanel(false);
+                onPauseForEdit();
+              }
+            }}
+            title="Moteur Motion 3D : footage, plans 3D, caméra virtuelle et keyframes"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              showMotion3DPanel
+                ? 'bg-[#f090bc] text-zinc-950'
+                : motion3DEnabled
+                  ? 'bg-[#f090bc]/20 hover:bg-[#f090bc]/30 border border-[#f090bc]/50 text-[#fbc7df]'
+                  : 'bg-white/10 hover:bg-white/15 text-white'
+            }`}
+          >
+            <Box className="w-3.5 h-3.5" />
+            <span>
+              Moteur 3D{motion3DLayerCount > 0 ? ` (${motion3DLayerCount})` : ''}
+            </span>
+            {motion3DEnabled && !showMotion3DPanel && (
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               const next = !showLayersPanel;
               setShowLayersPanel(next);
               if (next) {
+                setShowMotion3DPanel(false);
                 setSceneEditMode(true);
                 onPauseForEdit();
               }
@@ -887,6 +926,7 @@ export function CanvasDirectEditor({
             slots={slots}
             time={time}
             showSubtitles={showSubtitles}
+            isPlaying={isPlaying}
           />
 
           {/* Snap-to-center Guides while dragging */}
@@ -1232,6 +1272,19 @@ export function CanvasDirectEditor({
           />
         )}
       </div>
+
+      {/* Moteur Motion 3D : footage, plans 3D, caméra et keyframes */}
+      {showMotion3DPanel && (
+        <Motion3DPanel
+          project={project}
+          time={time}
+          totalDuration={totalDuration}
+          onChange={onChange}
+          onPauseForEdit={onPauseForEdit}
+          onSeek={onSeek}
+          onClose={() => setShowMotion3DPanel(false)}
+        />
+      )}
 
       {/* Bottom Inspector Strip: Built-in Scene Element Selected (Move / Enlarge / Replace / Opacity / Delete) */}
       {sceneEditMode && selectedHotspot && !selectedHotspot.hidden && (

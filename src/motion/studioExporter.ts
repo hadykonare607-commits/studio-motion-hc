@@ -3,7 +3,14 @@ import { soundEngine } from '@/src/audio/soundEngine';
 import { computeTimeline, DEFAULT_AUDIO_MIX, getDimensionsForRatio } from '@/src/data/presets';
 import { DJIDA_BOUTIQUE_ALL_ASSET_URLS } from '@/src/motion/renderDjidaBoutiqueMaster';
 import { renderStudioFrame, StudioAssets } from '@/src/motion/renderStudioFrame';
-import { ComputedSceneSlot, StudioProject } from '@/src/types/studio';
+import { compositeMotion3DCanvas, Motion3DCompositor } from '@/src/motion/motion3dEngine';
+import { projectNeedsMotion3D } from '@/src/motion/motion3dModel';
+import {
+  AspectRatioId,
+  ComputedSceneSlot,
+  ExportResolutionId,
+  StudioProject,
+} from '@/src/types/studio';
 
 export interface StudioExportProgress {
   time: number;
@@ -17,8 +24,27 @@ export interface StudioExportResult {
   filename: string;
 }
 
-/** Templates are art-directed at 1280×720; render 1.5× for a crisp 1080p master. */
-const EXPORT_SUPERSAMPLE = 1.5;
+/**
+ * Dimensions de sortie du master MP4 :
+ * - 1080p : supersampling 1,5× des gabarits 1280×720 (1920×1080, 1080×1920, 1620×1620) ;
+ * - 4K UHD : 3840×2160 (16:9), 2160×3840 (9:16), 2160×2160 (1:1).
+ */
+export function getExportDimensions(
+  ratio: AspectRatioId,
+  resolution: ExportResolutionId = '1080p'
+): { width: number; height: number; label: string } {
+  if (resolution === '4k') {
+    if (ratio === '9:16') return { width: 2160, height: 3840, label: '4K UHD' };
+    if (ratio === '1:1') return { width: 2160, height: 2160, label: '4K UHD' };
+    return { width: 3840, height: 2160, label: '4K UHD' };
+  }
+  const { w, h } = getDimensionsForRatio(ratio);
+  return { width: Math.round(w * 1.5), height: Math.round(h * 1.5), label: '1080p' };
+}
+
+function getTargetBitrate(resolution: ExportResolutionId): number {
+  return resolution === '4k' ? 45_000_000 : 14_000_000;
+}
 
 function loadImg(src: string | null): Promise<HTMLImageElement | null> {
   if (!src) return Promise.resolve(null);
@@ -58,15 +84,28 @@ interface SupportedAudioCodec {
   bitrate: number;
 }
 
-async function pickWebCodecsVideo(w: number, h: number, fps: number): Promise<SupportedVideoCodec | null> {
+async function pickWebCodecsVideo(
+  w: number,
+  h: number,
+  fps: number,
+  bitrate: number
+): Promise<SupportedVideoCodec | null> {
   if (typeof VideoEncoder === 'undefined') return null;
-  const bitrate = 14_000_000;
-  const candidates: SupportedVideoCodec[] = [
+  const base: SupportedVideoCodec[] = [
     { codec: 'avc1.4d002a', muxerCodec: 'avc' },
     { codec: 'avc1.420028', muxerCodec: 'avc' },
     { codec: 'avc1.42E01E', muxerCodec: 'avc' },
     { codec: 'vp09.00.10.08', muxerCodec: 'vp9' },
   ];
+  const uhd: SupportedVideoCodec[] = [
+    { codec: 'avc1.640033', muxerCodec: 'avc' }, // H.264 High@5.1
+    { codec: 'avc1.640034', muxerCodec: 'avc' }, // H.264 High@5.2
+    { codec: 'avc1.4d0034', muxerCodec: 'avc' }, // H.264 Main@5.2
+    { codec: 'vp09.00.51.08', muxerCodec: 'vp9' }, // VP9 profil 0, niveau 5.1
+    { codec: 'vp09.00.50.08', muxerCodec: 'vp9' }, // VP9 profil 0, niveau 5.0
+  ];
+  const isUhd = Math.max(w, h) >= 2160;
+  const candidates = isUhd ? [...uhd, ...base] : base;
   for (const cand of candidates) {
     try {
       const res = await VideoEncoder.isConfigSupported({
@@ -107,6 +146,11 @@ async function pickWebCodecsAudio(): Promise<SupportedAudioCodec | null> {
   return null;
 }
 
+interface MotionExportContext {
+  compositor: Motion3DCompositor | null;
+  hasVideoLayers: boolean;
+}
+
 async function exportViaWebCodecsMp4(
   canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D,
@@ -117,6 +161,9 @@ async function exportViaWebCodecsMp4(
   totalDuration: number,
   assets: StudioAssets,
   includeSubtitles: boolean,
+  motion: MotionExportContext,
+  bitrate: number,
+  qualityLabel: string,
   onProgress: (p: StudioExportProgress) => void,
   signal: AbortSignal
 ): Promise<StudioExportResult | null> {
@@ -124,7 +171,7 @@ async function exportViaWebCodecsMp4(
   const outW = canvas.width;
   const outH = canvas.height;
   const renderScale = outW / w;
-  const videoCfg = await pickWebCodecsVideo(outW, outH, fps);
+  const videoCfg = await pickWebCodecsVideo(outW, outH, fps, bitrate);
   if (!videoCfg) return null;
 
   const audioCfg = await pickWebCodecsAudio();
@@ -133,7 +180,7 @@ async function exportViaWebCodecsMp4(
     time: 0,
     total: totalDuration,
     percent: 2,
-    stageLabel: 'Synthèse de la bande sonore…',
+    stageLabel: `Synthèse de la bande sonore (${qualityLabel})…`,
   });
 
   const mix = { ...DEFAULT_AUDIO_MIX, ...project.audioMix };
@@ -185,7 +232,7 @@ async function exportViaWebCodecsMp4(
     codec: videoCfg.codec,
     width: outW,
     height: outH,
-    bitrate: 14_000_000,
+    bitrate,
     framerate: fps,
     latencyMode: 'quality',
   });
@@ -243,19 +290,32 @@ async function exportViaWebCodecsMp4(
       audioEncoder = null;
     }
 
-    // Encode video frames deterministically at 60fps, supersampled 1.5x.
+    // Encode video frames deterministically at 60fps, supersampled.
     const totalFrames = Math.round(totalDuration * fps);
     const frameDurUs = Math.round(1_000_000 / fps);
+    const compositor = motion.compositor;
+    const queueLimit = outW >= 3840 ? 5 : 8;
 
     for (let i = 0; i < totalFrames; i++) {
       if (signal.aborted) throw new DOMException('Export annulé', 'AbortError');
       if (encoderError) throw encoderError;
 
       const t = i / fps;
+      if (compositor && motion.hasVideoLayers) {
+        // Seek exact des vidéos du moteur 3D avant de peindre la frame.
+        await compositor.prepareFrame(project, t, totalDuration, { playing: false });
+        if (signal.aborted) throw new DOMException('Export annulé', 'AbortError');
+      }
+
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, outW, outH);
       ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
       renderStudioFrame(ctx, w, h, t, project, slots, assets, includeSubtitles);
+
+      if (compositor) {
+        const drawn3d = compositor.render(project, t, totalDuration, outW, outH);
+        if (drawn3d) compositeMotion3DCanvas(ctx, compositor.canvas, w, h);
+      }
 
       const frame = new VideoFrame(canvas, {
         timestamp: Math.round(t * 1_000_000),
@@ -264,7 +324,7 @@ async function exportViaWebCodecsMp4(
       videoEncoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });
       frame.close();
 
-      while (videoEncoder.encodeQueueSize > 8) {
+      while (videoEncoder.encodeQueueSize > queueLimit) {
         if (signal.aborted) throw new DOMException('Export annulé', 'AbortError');
         await new Promise((r) => setTimeout(r, 4));
       }
@@ -275,7 +335,7 @@ async function exportViaWebCodecsMp4(
           time: t,
           total: totalDuration,
           percent: Math.min(97, 5 + (i / totalFrames) * 92),
-          stageLabel: `Encodage MP4 · ${slot.index}/${String(slots.length).padStart(2, '0')} · ${slot.title}`,
+          stageLabel: `Encodage MP4 ${qualityLabel} · ${slot.index}/${String(slots.length).padStart(2, '0')} · ${slot.title}`,
         });
         await new Promise((r) => setTimeout(r, 0));
       }
@@ -285,7 +345,7 @@ async function exportViaWebCodecsMp4(
       time: totalDuration,
       total: totalDuration,
       percent: 99,
-      stageLabel: 'Finalisation du fichier MP4…',
+      stageLabel: `Finalisation du fichier MP4 ${qualityLabel}…`,
     });
 
     await videoEncoder.flush();
@@ -322,6 +382,9 @@ async function exportViaMediaRecorder(
   totalDuration: number,
   assets: StudioAssets,
   includeSubtitles: boolean,
+  motion: MotionExportContext,
+  bitrate: number,
+  qualityLabel: string,
   onProgress: (p: StudioExportProgress) => void,
   signal: AbortSignal
 ): Promise<StudioExportResult> {
@@ -358,7 +421,7 @@ async function exportViaMediaRecorder(
 
   const recorder = new MediaRecorder(combined, {
     ...(mimeType ? { mimeType } : {}),
-    videoBitsPerSecond: 14_000_000,
+    videoBitsPerSecond: bitrate,
     audioBitsPerSecond: 192_000,
   });
 
@@ -368,11 +431,20 @@ async function exportViaMediaRecorder(
   };
 
   const renderScale = canvas.width / w;
+  const compositor = motion.compositor;
   const paintFrame = (t: number) => {
+    if (compositor && motion.hasVideoLayers) {
+      // Repli temps réel : les vidéos du moteur 3D jouent en synchrone.
+      compositor.syncPreview(project, t, totalDuration, true);
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
     renderStudioFrame(ctx, w, h, t, project, slots, assets, includeSubtitles);
+    if (compositor) {
+      const drawn3d = compositor.render(project, t, totalDuration, canvas.width, canvas.height);
+      if (drawn3d) compositeMotion3DCanvas(ctx, compositor.canvas, w, h);
+    }
   };
 
   return new Promise<StudioExportResult>((resolve, reject) => {
@@ -418,7 +490,7 @@ async function exportViaMediaRecorder(
           time: totalDuration,
           total: totalDuration,
           percent: 100,
-          stageLabel: 'Finalisation du fichier MP4…',
+          stageLabel: `Finalisation du fichier MP4 ${qualityLabel}…`,
         });
         setTimeout(() => {
           if (recorder.state !== 'inactive') recorder.stop();
@@ -435,7 +507,7 @@ async function exportViaMediaRecorder(
         time: t,
         total: totalDuration,
         percent: Math.min(99, (t / totalDuration) * 100),
-        stageLabel: `${activeSlot.index}/${String(slots.length).padStart(2, '0')} · ${activeSlot.title}`,
+        stageLabel: `${qualityLabel} · ${activeSlot.index}/${String(slots.length).padStart(2, '0')} · ${activeSlot.title}`,
       });
 
       rafId = requestAnimationFrame(step);
@@ -451,11 +523,19 @@ export async function exportStudioProjectVideo(options: {
   previewCanvas: HTMLCanvasElement | null;
   onProgress: (p: StudioExportProgress) => void;
   signal: AbortSignal;
+  /** '1080p' (défaut) ou '4k' (UHD 3840×2160 max). */
+  resolution?: ExportResolutionId;
 }): Promise<StudioExportResult> {
   await document.fonts.ready;
 
   const { project } = options;
+  const resolution: ExportResolutionId = options.resolution === '4k' ? '4k' : '1080p';
   const { w, h } = getDimensionsForRatio(project.aspectRatio);
+  const { width: outW, height: outH, label: qualityLabel } = getExportDimensions(
+    project.aspectRatio,
+    resolution
+  );
+  const bitrate = getTargetBitrate(resolution);
   const { slots, totalDuration } = computeTimeline(project);
 
   const extraUrlSet = new Set<string>();
@@ -488,15 +568,61 @@ export async function exportStudioProjectVideo(options: {
 
   const assets: StudioAssets = { logoImg, teamImgs: [t0, t1], extraImages };
 
-  const canvas = options.previewCanvas ?? document.createElement('canvas');
-  canvas.width = Math.round(w * EXPORT_SUPERSAMPLE);
-  canvas.height = Math.round(h * EXPORT_SUPERSAMPLE);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Contexte Canvas 2D indisponible.');
+  // Moteur Motion 3D : un contexte WebGL dédié et transparent pour l'export.
+  let compositor: Motion3DCompositor | null = null;
+  if (projectNeedsMotion3D(project)) {
+    compositor = new Motion3DCompositor();
+    if (!compositor.preflight()) {
+      compositor.dispose();
+      throw new Error(
+        'Le moteur Motion 3D nécessite WebGL, indisponible dans ce navigateur. Désactivez la scène 3D ou utilisez un navigateur compatible.'
+      );
+    }
+  }
+  const motion: MotionExportContext = {
+    compositor,
+    hasVideoLayers: Boolean(project.motionScene?.layers.some((l) => l.kind === 'video')),
+  };
 
-  // 1. Primary path: Fast deterministic WebCodecs + Mp4Muxer -> genuine .mp4
+  const canvas = options.previewCanvas ?? document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    compositor?.dispose();
+    throw new Error('Contexte Canvas 2D indisponible.');
+  }
+
   try {
-    const mp4Result = await exportViaWebCodecsMp4(
+    // 1. Primary path: Fast deterministic WebCodecs + Mp4Muxer -> genuine .mp4
+    try {
+      const mp4Result = await exportViaWebCodecsMp4(
+        canvas,
+        ctx,
+        w,
+        h,
+        project,
+        slots,
+        totalDuration,
+        assets,
+        options.includeSubtitles,
+        motion,
+        bitrate,
+        qualityLabel,
+        options.onProgress,
+        options.signal
+      );
+      if (mp4Result) return mp4Result;
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw err;
+      }
+      console.warn('[Studio Motion HC] Repli MediaRecorder (WebCodecs indisponible).', err);
+      // Fall back to MediaRecorder if WebCodecs configuration fails at runtime
+    }
+
+    // 2. Fallback path: MediaRecorder prioritizing video/mp4
+    return await exportViaMediaRecorder(
       canvas,
       ctx,
       w,
@@ -506,29 +632,13 @@ export async function exportStudioProjectVideo(options: {
       totalDuration,
       assets,
       options.includeSubtitles,
+      motion,
+      bitrate,
+      qualityLabel,
       options.onProgress,
       options.signal
     );
-    if (mp4Result) return mp4Result;
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw err;
-    }
-    // Fall back to MediaRecorder if WebCodecs configuration fails at runtime
+  } finally {
+    compositor?.dispose();
   }
-
-  // 2. Fallback path: MediaRecorder prioritizing video/mp4
-  return exportViaMediaRecorder(
-    canvas,
-    ctx,
-    w,
-    h,
-    project,
-    slots,
-    totalDuration,
-    assets,
-    options.includeSubtitles,
-    options.onProgress,
-    options.signal
-  );
 }

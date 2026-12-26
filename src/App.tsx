@@ -20,6 +20,7 @@ import { exportStudioProjectVideo, StudioExportProgress } from '@/src/motion/stu
 import {
   AspectRatioId,
   CanvasOverlayItem,
+  ExportResolutionId,
   ExtraSceneItem,
   StudioProject,
   VideoStyleId,
@@ -43,23 +44,23 @@ interface AutosaveEnvelope {
   lostBlobMedia?: boolean;
 }
 
-/** Message affiché quand une piste audio locale n'est pas (ou plus) disponible. */
-function audioUnavailableMessage(count?: number): string {
+/** Message affiché quand un média local (audio ou média 3D) n'est pas (ou plus) disponible. */
+function localMediaUnavailableMessage(count?: number): string {
   const prefix =
     count && count > 1
-      ? `${count} pistes audio locales (voix, musique, micro) sont introuvables`
-      : 'Une piste audio locale (voix, musique, micro) est introuvable';
-  return `${prefix} dans le stockage du navigateur : réimportez-la ou régénérez-la si nécessaire.`;
+      ? `${count} médias locaux (audio, image ou vidéo 3D) sont introuvables`
+      : 'Un média local (audio, image ou vidéo 3D) est introuvable';
+  return `${prefix} dans le stockage du navigateur : réimportez-le ou régénérez-le si nécessaire.`;
 }
 
-/** Message affiché quand une piste audio n'a pas pu être stockée durablement. */
-function audioNotPersistedMessage(count: number): string {
+/** Message affiché quand un média local n'a pas pu être stocké durablement. */
+function localMediaNotPersistedMessage(count: number): string {
   return count > 1
-    ? `${count} pistes audio locales n’ont pas pu être stockées durablement (IndexedDB indisponible ou plein) : elles seront perdues au rechargement.`
-    : 'Une piste audio locale n’a pas pu être stockée durablement (IndexedDB indisponible ou plein) : elle sera perdue au rechargement.';
+    ? `${count} médias locaux n’ont pas pu être stockés durablement (IndexedDB indisponible ou plein) : ils seront perdus au rechargement.`
+    : 'Un média local n’a pas pu être stocké durablement (IndexedDB indisponible ou plein) : il sera perdu au rechargement.';
 }
 
-/** Prépare une liste de projets pour `localStorage` (blobs audio → références IndexedDB). */
+/** Prépare une liste de projets pour `localStorage` (médias `blob:` → références IndexedDB). */
 async function persistSavedList(list: StudioProject[]): Promise<StudioProject[]> {
   const out: StudioProject[] = [];
   for (const item of list) {
@@ -162,7 +163,7 @@ export default function App() {
   const [autosaveError, setAutosaveError] = useState<string | null>(null);
   const [savedError, setSavedError] = useState<string | null>(null);
   const [storageNotice, setStorageNotice] = useState<string | null>(() =>
-    autosaveBoot?.lostBlobMedia ? audioUnavailableMessage() : null
+    autosaveBoot?.lostBlobMedia ? localMediaUnavailableMessage() : null
   );
 
   const [time, setTime] = useState(0);
@@ -171,6 +172,7 @@ export default function App() {
   const [soundOn, setSoundOn] = useState(true);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [showSubtitles, setShowSubtitles] = useState(true);
+  const [exportResolution, setExportResolution] = useState<ExportResolutionId>('1080p');
 
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [isExportingWav, setIsExportingWav] = useState(false);
@@ -222,25 +224,40 @@ export default function App() {
       try {
         const { project: hydrated, missing } = await hydrateProjectAudio(bootProject);
         if (cancelled) return;
-        if (hydrated.audioMix !== bootProject.audioMix) {
-          setProject((prev) =>
-            prev.audioMix === bootProject.audioMix
-              ? { ...prev, audioMix: hydrated.audioMix }
-              : prev
-          );
-          setWorkspacesByStyle((prev) => {
-            const current = prev[hydrated.styleId];
-            if (!current || current.audioMix !== bootProject.audioMix) return prev;
+        const audioChanged = hydrated.audioMix !== bootProject.audioMix;
+        const sceneChanged = hydrated.motionScene !== bootProject.motionScene;
+        if (audioChanged || sceneChanged) {
+          // Ne remplace chaque partie que si l'utilisateur ne l'a pas déjà modifiée entre-temps.
+          setProject((prev) => {
+            const audioOk = !audioChanged || prev.audioMix === bootProject.audioMix;
+            const sceneOk = !sceneChanged || prev.motionScene === bootProject.motionScene;
+            if (!audioOk && !sceneOk) return prev;
             return {
               ...prev,
-              [hydrated.styleId]: { ...current, audioMix: hydrated.audioMix },
+              ...(audioOk && audioChanged ? { audioMix: hydrated.audioMix } : {}),
+              ...(sceneOk && sceneChanged ? { motionScene: hydrated.motionScene } : {}),
+            };
+          });
+          setWorkspacesByStyle((prev) => {
+            const current = prev[hydrated.styleId];
+            if (!current) return prev;
+            const audioOk = !audioChanged || current.audioMix === bootProject.audioMix;
+            const sceneOk = !sceneChanged || current.motionScene === bootProject.motionScene;
+            if (!audioOk && !sceneOk) return prev;
+            return {
+              ...prev,
+              [hydrated.styleId]: {
+                ...current,
+                ...(audioOk && audioChanged ? { audioMix: hydrated.audioMix } : {}),
+                ...(sceneOk && sceneChanged ? { motionScene: hydrated.motionScene } : {}),
+              },
             };
           });
         }
-        if (missing > 0) setStorageNotice(audioUnavailableMessage(missing));
+        if (missing > 0) setStorageNotice(localMediaUnavailableMessage(missing));
       } catch (err) {
-        console.warn('[Studio Motion HC] Restauration des pistes audio impossible.', err);
-        if (!cancelled) setStorageNotice(audioUnavailableMessage());
+        console.warn('[Studio Motion HC] Restauration des médias locaux impossible.', err);
+        if (!cancelled) setStorageNotice(localMediaUnavailableMessage());
       }
     })();
     return () => {
@@ -269,7 +286,7 @@ export default function App() {
       if (hydratedById.size > 0) {
         setSavedProjects((prev) => prev.map((item) => hydratedById.get(item.id) ?? item));
       }
-      if (missing > 0) setStorageNotice(audioUnavailableMessage(missing));
+      if (missing > 0) setStorageNotice(localMediaUnavailableMessage(missing));
     })();
     return () => {
       cancelled = true;
@@ -294,7 +311,7 @@ export default function App() {
           localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(envelope));
           if (cancelled) return;
           setAutosaveError(null);
-          if (stripped > 0) setStorageNotice(audioNotPersistedMessage(stripped));
+          if (stripped > 0) setStorageNotice(localMediaNotPersistedMessage(stripped));
         } catch (err) {
           if (cancelled) return;
           console.warn('[Studio Motion HC] Sauvegarde automatique impossible.', err);
@@ -419,10 +436,10 @@ export default function App() {
       try {
         const { project: hydrated, missing } = await hydrateProjectAudio(loaded);
         loaded = hydrated;
-        if (missing > 0) setStorageNotice(audioUnavailableMessage(missing));
+        if (missing > 0) setStorageNotice(localMediaUnavailableMessage(missing));
       } catch (err) {
-        console.warn('[Studio Motion HC] Restauration des pistes audio du projet impossible.', err);
-        setStorageNotice(audioUnavailableMessage());
+        console.warn('[Studio Motion HC] Restauration des médias locaux du projet impossible.', err);
+        setStorageNotice(localMediaUnavailableMessage());
       }
     }
     const normalized: StudioProject = {
@@ -494,7 +511,7 @@ export default function App() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedList));
       setSavedProjects(next);
       setSavedError(null);
-      if (stripped > 0) setStorageNotice(audioNotPersistedMessage(stripped));
+      if (stripped > 0) setStorageNotice(localMediaNotPersistedMessage(stripped));
     } catch (err) {
       console.warn('[Studio Motion HC] Enregistrement du projet impossible.', err);
       setSavedError(
@@ -682,6 +699,7 @@ export default function App() {
         previewCanvas: exportPreviewCanvasRef.current,
         onProgress: (p) => setExportProgress(p),
         signal: controller.signal,
+        resolution: exportResolution,
       });
       triggerBlobDownload(result.blob, result.filename);
     } catch (err) {
@@ -692,7 +710,7 @@ export default function App() {
       exportAbortRef.current = null;
       setIsExportingVideo(false);
     }
-  }, [isExportingVideo, totalDuration, project, showSubtitles]);
+  }, [isExportingVideo, totalDuration, project, showSubtitles, exportResolution]);
 
   const activeSlot = useMemo(() => {
     for (let i = slots.length - 1; i >= 0; i--) {
@@ -760,6 +778,27 @@ export default function App() {
               </button>
             ))}
           </div>
+
+          <div
+            className="flex items-center gap-1 p-1 rounded-lg bg-white/5"
+            title="Définition de l’export MP4 : 1080p (Full HD) ou 4K UHD"
+          >
+            {(['1080p', '4k'] as ExportResolutionId[]).map((res) => (
+              <button
+                key={res}
+                type="button"
+                onClick={() => setExportResolution(res)}
+                aria-pressed={exportResolution === res}
+                className={`px-2.5 py-1 rounded-md text-xs font-mono font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  exportResolution === res
+                    ? 'bg-[#f090bc] text-zinc-950 font-bold'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {res === '4k' ? '4K' : '1080p'}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Export Primary CTA */}
@@ -811,10 +850,15 @@ export default function App() {
             type="button"
             onClick={handleStartVideoExport}
             disabled={isExportingVideo}
+            title={
+              exportResolution === '4k'
+                ? 'Exporter en MP4 4K UHD (3840×2160 max) — plus lent, nécessite WebCodecs 4K ou un repli MediaRecorder'
+                : 'Exporter en MP4 Full HD 1080p'
+            }
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#f090bc] hover:bg-[#fbc7df] text-xs font-bold text-zinc-950 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Exporter MP4</span>
+            <span>Exporter MP4{exportResolution === '4k' ? ' · 4K' : ''}</span>
           </button>
         </div>
       </header>
@@ -917,8 +961,13 @@ export default function App() {
                 activeSlot={activeSlot}
                 time={time}
                 showSubtitles={showSubtitles}
+                isPlaying={isPlaying}
                 onChange={setProject}
                 onPauseForEdit={() => setIsPlaying(false)}
+                onSeek={(target) => {
+                  setIsPlaying(false);
+                  seekTo(target, false);
+                }}
                 onOpenSceneLibrary={() => setIsSceneLibraryOpen(true)}
                 onUnlockSound={() => {
                   if (soundOn && !audioUnlocked) {
@@ -980,10 +1029,11 @@ export default function App() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-lg font-bold text-white">
-                  Exportation MP4 HD + audio ({project.aspectRatio})
+                  Exportation MP4 {exportResolution === '4k' ? '4K UHD' : 'Full HD 1080p'} + audio ({project.aspectRatio})
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Rendu synchronisé avec la bande sonore « {project.audioMood} » ({totalDuration}s).
+                  Rendu synchronisé avec la bande sonore « {project.audioMood} » ({totalDuration}s)
+                  {project.motionScene?.enabled ? ' · moteur Motion 3D inclus' : ''}.
                 </p>
               </div>
               <button

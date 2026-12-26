@@ -107,6 +107,7 @@ export const EXPORTED_PACKAGE_JSON = `{
     "mp4-muxer": "^5.2.2",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "three": "^0.188.0",
     "vite": "^8.3.0"
   },
   "devDependencies": {
@@ -114,6 +115,7 @@ export const EXPORTED_PACKAGE_JSON = `{
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
@@ -202,7 +204,7 @@ export const VSCODE_EXTENSIONS = `{
 
 const STUDIO_README = `# HD Creative House — Studio Motion · Code Source Complet (Prêt pour VS Code)
 
-Générateur instantané de vidéos motion design 60fps avec édition directe sur la vidéo, scènes personnalisées, formes, effets visuels, export MP4 et mixage audio.
+Générateur instantané de vidéos motion design 60fps avec édition directe sur la vidéo, scènes personnalisées, formes, effets visuels, moteur Motion 3D (footage, image, texte, caméra, keyframes), export MP4 1080p/4K et mixage audio.
 
 Ce paquet contient **tout le studio** : le front React/Vite, les assets utiles de \`public/\` (logos, SFX, visuels des modèles), le serveur Express \`server.ts\` (voix Gemini, santé) et les dépendances complètes.
 
@@ -243,8 +245,11 @@ Copiez \`.env.example\` en \`.env\` et renseignez \`GEMINI_API_KEY\` pour active
 - \`src/motion/renderTroiscoupsTemplate.ts\` — Template « UI Tactile & Cartes Motion ».
 - \`src/motion/renderOverlaysAndEffects.ts\` — Moteur des scènes personnalisées, formes déplaçables et effets visuels.
 - \`src/motion/renderStudioFrame.ts\` — Routeur principal du rendu Canvas 2D.
+- \`src/motion/motion3dModel.ts\` — Modèle du moteur Motion 3D (calques image/vidéo/texte, caméra, keyframes et easings).
+- \`src/motion/motion3dEngine.ts\` — Compositeur WebGL Three.js (plans 3D, caméra perspective, vidéos, composition sur le canvas 2D).
+- \`src/components/Motion3DPanel.tsx\` — Panneau « Moteur 3D » (imports footage, texte 3D, caméra, keyframes).
 - \`src/audio/soundEngine.ts\` — Synthèse musicale (6 styles), effets SFX, import MP3, voix off micro + auto-ducking.
-- \`src/motion/studioExporter.ts\` — Export MP4 natif via WebCodecs + \`mp4-muxer\`.
+- \`src/motion/studioExporter.ts\` — Export MP4 natif via WebCodecs + \`mp4-muxer\` (1080p ou 4K UHD).
 - \`src/components/CanvasDirectEditor.tsx\` — Édition directe des textes et formes sur la vidéo.
 `;
 

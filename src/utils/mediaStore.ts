@@ -30,12 +30,18 @@ function isBlobUrl(url: string | null | undefined): url is string {
 
 export function hasIdbRefsInProject(project: StudioProject): boolean {
   const mix = project.audioMix;
-  if (!mix) return false;
-  return (
-    isIdbRef(mix.customMusicUrl) ||
-    isIdbRef(mix.voiceUrl) ||
-    Boolean(mix.voiceClips?.some((clip) => isIdbRef(clip.audioUrl))) ||
-    Boolean(mix.customSfxEvents?.some((event) => isIdbRef(event.audioUrl)))
+  const audioHasRefs =
+    Boolean(mix) &&
+    (isIdbRef(mix.customMusicUrl) ||
+      isIdbRef(mix.voiceUrl) ||
+      Boolean(mix.voiceClips?.some((clip) => isIdbRef(clip.audioUrl))) ||
+      Boolean(mix.customSfxEvents?.some((event) => isIdbRef(event.audioUrl))));
+  if (audioHasRefs) return true;
+  return Boolean(
+    project.motionScene?.layers?.some(
+      (layer) =>
+        (layer.kind === 'image' || layer.kind === 'video') && isIdbRef(layer.mediaUrl)
+    )
   );
 }
 
@@ -135,40 +141,59 @@ export function sanitizeProjectDeadBlobs(project: StudioProject): {
   stripped: boolean;
 } {
   const mix = project.audioMix;
-  if (!mix) return { project, stripped: false };
   let stripped = false;
-  const nextMix: StudioProject['audioMix'] = { ...mix };
+  let sanitized: StudioProject = project;
 
-  if (isBlobUrl(nextMix.customMusicUrl)) {
-    nextMix.customMusicUrl = null;
-    nextMix.customMusicName = null;
-    stripped = true;
+  if (mix) {
+    const nextMix: StudioProject['audioMix'] = { ...mix };
+
+    if (isBlobUrl(nextMix.customMusicUrl)) {
+      nextMix.customMusicUrl = null;
+      nextMix.customMusicName = null;
+      stripped = true;
+    }
+    if (nextMix.musicSource === 'custom' && !nextMix.customMusicUrl) {
+      nextMix.musicSource = 'preset';
+    }
+    if (isBlobUrl(nextMix.voiceUrl)) {
+      nextMix.voiceUrl = null;
+      stripped = true;
+    }
+    if (nextMix.voiceClips?.some((clip) => isBlobUrl(clip.audioUrl))) {
+      nextMix.voiceClips = nextMix.voiceClips.filter((clip) => !isBlobUrl(clip.audioUrl));
+      stripped = true;
+    }
+    if (nextMix.customSfxEvents?.some((event) => isBlobUrl(event.audioUrl))) {
+      nextMix.customSfxEvents = nextMix.customSfxEvents.filter((event) => !isBlobUrl(event.audioUrl));
+      stripped = true;
+    }
+
+    if (stripped) sanitized = { ...sanitized, audioMix: nextMix };
   }
-  if (nextMix.musicSource === 'custom' && !nextMix.customMusicUrl) {
-    nextMix.musicSource = 'preset';
-  }
-  if (isBlobUrl(nextMix.voiceUrl)) {
-    nextMix.voiceUrl = null;
-    stripped = true;
-  }
-  if (nextMix.voiceClips?.some((clip) => isBlobUrl(clip.audioUrl))) {
-    nextMix.voiceClips = nextMix.voiceClips.filter((clip) => !isBlobUrl(clip.audioUrl));
-    stripped = true;
-  }
-  if (nextMix.customSfxEvents?.some((event) => isBlobUrl(event.audioUrl))) {
-    nextMix.customSfxEvents = nextMix.customSfxEvents.filter((event) => !isBlobUrl(event.audioUrl));
+
+  // Médias locaux du moteur Motion 3D (images / vidéos importées)
+  const motionLayers = project.motionScene?.layers;
+  if (motionLayers && motionLayers.some((layer) => isBlobUrl(layer.mediaUrl))) {
+    sanitized = {
+      ...sanitized,
+      motionScene: {
+        ...project.motionScene!,
+        layers: motionLayers.map((layer) =>
+          isBlobUrl(layer.mediaUrl) ? { ...layer, mediaUrl: null } : layer
+        ),
+      },
+    };
     stripped = true;
   }
 
-  return stripped
-    ? { project: { ...project, audioMix: nextMix }, stripped: true }
-    : { project, stripped: false };
+  return stripped ? { project: sanitized, stripped: true } : { project, stripped: false };
 }
 
 /**
- * Prépare un projet pour `localStorage` : chaque `blob:` URL audio est stockée dans
- * IndexedDB et remplacée par une référence `idb://` stable. Les URLs déjà stockées
- * (référence connue ou `idb://`) sont conservées telles quelles.
+ * Prépare un projet pour `localStorage` : chaque `blob:` URL (pistes audio et médias
+ * du moteur Motion 3D) est stockée dans IndexedDB et remplacée par une référence
+ * `idb://` stable. Les URLs déjà stockées (référence connue ou `idb://`) sont
+ * conservées telles quelles.
  */
 export async function prepareProjectAudioForStorage(project: StudioProject): Promise<{
   project: StudioProject;
@@ -176,10 +201,8 @@ export async function prepareProjectAudioForStorage(project: StudioProject): Pro
   stripped: number;
 }> {
   const mix = project.audioMix;
-  if (!mix) return { project, stored: 0, stripped: 0 };
-
-  const nextMix: StudioProject['audioMix'] = { ...mix };
-  let changed = false;
+  let nextMix: StudioProject['audioMix'] = mix;
+  let mixChanged = false;
   let stored = 0;
   let stripped = 0;
 
@@ -192,94 +215,125 @@ export async function prepareProjectAudioForStorage(project: StudioProject): Pro
       stored += 1;
       return ref;
     } catch (err) {
-      console.warn('[Studio Motion HC] Piste audio non stockée durablement.', err);
+      console.warn('[Studio Motion HC] Média non stocké durablement.', err);
       stripped += 1;
       return null;
     }
   };
 
-  // Musique importée
-  if (typeof nextMix.customMusicUrl === 'string') {
-    const next = await persist(nextMix.customMusicUrl);
-    if (next !== nextMix.customMusicUrl) {
-      nextMix.customMusicUrl = typeof next === 'string' ? next : null;
-      if (!nextMix.customMusicUrl) nextMix.customMusicName = null;
-      changed = true;
+  if (mix) {
+    // Musique importée
+    if (typeof nextMix.customMusicUrl === 'string') {
+      const next = await persist(nextMix.customMusicUrl);
+      if (next !== nextMix.customMusicUrl) {
+        nextMix.customMusicUrl = typeof next === 'string' ? next : null;
+        if (!nextMix.customMusicUrl) nextMix.customMusicName = null;
+        mixChanged = true;
+      }
     }
-  }
-  if (nextMix.musicSource === 'custom' && !nextMix.customMusicUrl) {
-    nextMix.musicSource = 'preset';
-    changed = true;
-  }
+    if (nextMix.musicSource === 'custom' && !nextMix.customMusicUrl) {
+      nextMix.musicSource = 'preset';
+      mixChanged = true;
+    }
 
-  // Voix off : piste principale + clips (IA, micro, imports)
-  if (typeof nextMix.voiceUrl === 'string') {
-    const next = await persist(nextMix.voiceUrl);
-    if (next !== nextMix.voiceUrl) {
-      nextMix.voiceUrl = typeof next === 'string' ? next : null;
-      changed = true;
+    // Voix off : piste principale + clips (IA, micro, imports)
+    if (typeof nextMix.voiceUrl === 'string') {
+      const next = await persist(nextMix.voiceUrl);
+      if (next !== nextMix.voiceUrl) {
+        nextMix.voiceUrl = typeof next === 'string' ? next : null;
+        mixChanged = true;
+      }
     }
-  }
-  if (nextMix.voiceClips && nextMix.voiceClips.length > 0) {
-    const clips: NonNullable<StudioProject['audioMix']['voiceClips']> = [];
-    let clipsChanged = false;
-    for (const clip of nextMix.voiceClips) {
-      const next = await persist(clip.audioUrl);
-      if (typeof next === 'string') {
-        if (next === clip.audioUrl) {
-          clips.push(clip);
+    if (nextMix.voiceClips && nextMix.voiceClips.length > 0) {
+      const clips: NonNullable<StudioProject['audioMix']['voiceClips']> = [];
+      let clipsChanged = false;
+      for (const clip of nextMix.voiceClips) {
+        const next = await persist(clip.audioUrl);
+        if (typeof next === 'string') {
+          if (next === clip.audioUrl) {
+            clips.push(clip);
+          } else {
+            clips.push({ ...clip, audioUrl: next });
+            clipsChanged = true;
+          }
         } else {
-          clips.push({ ...clip, audioUrl: next });
-          clipsChanged = true;
+          clipsChanged = true; // clip perdu : on le retire pour ne pas laisser une URL morte
         }
-      } else {
-        clipsChanged = true; // clip perdu : on le retire pour ne pas laisser une URL morte
+      }
+      if (clipsChanged) {
+        nextMix.voiceClips = clips;
+        mixChanged = true;
       }
     }
-    if (clipsChanged) {
-      nextMix.voiceClips = clips;
-      changed = true;
-    }
-  }
 
-  // SFX personnalisés avec audio importé
-  if (nextMix.customSfxEvents && nextMix.customSfxEvents.length > 0) {
-    const events: NonNullable<StudioProject['audioMix']['customSfxEvents']> = [];
-    let eventsChanged = false;
-    for (const event of nextMix.customSfxEvents) {
-      if (!event.audioUrl) {
-        events.push(event);
-        continue;
-      }
-      const next = await persist(event.audioUrl);
-      if (typeof next === 'string') {
-        if (next === event.audioUrl) {
+    // SFX personnalisés avec audio importé
+    if (nextMix.customSfxEvents && nextMix.customSfxEvents.length > 0) {
+      const events: NonNullable<StudioProject['audioMix']['customSfxEvents']> = [];
+      let eventsChanged = false;
+      for (const event of nextMix.customSfxEvents) {
+        if (!event.audioUrl) {
           events.push(event);
+          continue;
+        }
+        const next = await persist(event.audioUrl);
+        if (typeof next === 'string') {
+          if (next === event.audioUrl) {
+            events.push(event);
+          } else {
+            events.push({ ...event, audioUrl: next });
+            eventsChanged = true;
+          }
         } else {
-          events.push({ ...event, audioUrl: next });
           eventsChanged = true;
         }
-      } else {
-        eventsChanged = true;
       }
-    }
-    if (eventsChanged) {
-      nextMix.customSfxEvents = events;
-      changed = true;
+      if (eventsChanged) {
+        nextMix.customSfxEvents = events;
+        mixChanged = true;
+      }
     }
   }
 
+  // Médias du moteur Motion 3D (images / vidéos importées)
+  const scene = project.motionScene;
+  let nextScene: StudioProject['motionScene'] = scene;
+  if (scene && scene.layers.length > 0) {
+    let layersChanged = false;
+    const layers: NonNullable<StudioProject['motionScene']>['layers'] = [];
+    for (const layer of scene.layers) {
+      if ((layer.kind === 'image' || layer.kind === 'video') && typeof layer.mediaUrl === 'string') {
+        const next = await persist(layer.mediaUrl);
+        if (next !== layer.mediaUrl) {
+          layers.push({ ...layer, mediaUrl: typeof next === 'string' ? next : null });
+          layersChanged = true;
+          continue;
+        }
+      }
+      layers.push(layer);
+    }
+    if (layersChanged) {
+      nextScene = { ...scene, layers };
+    }
+  }
+
+  const projectChanged = mixChanged || nextScene !== scene;
   return {
-    project: changed ? { ...project, audioMix: nextMix } : project,
+    project: projectChanged
+      ? {
+          ...project,
+          ...(mixChanged ? { audioMix: nextMix } : {}),
+          ...(nextScene !== scene ? { motionScene: nextScene } : {}),
+        }
+      : project,
     stored,
     stripped,
   };
 }
 
 /**
- * Restaure les pistes audio d'un projet : chaque référence `idb://` est relue depuis
- * IndexedDB et remplacée par une nouvelle blob URL. Les médias introuvables sont
- * retirés et comptés dans `missing`.
+ * Restaure les médias d'un projet (pistes audio + images/vidéos Motion 3D) : chaque
+ * référence `idb://` est relue depuis IndexedDB et remplacée par une nouvelle blob URL.
+ * Les médias introuvables sont retirés (ou vidés pour les plans 3D) et comptés dans `missing`.
  */
 export async function hydrateProjectAudio(project: StudioProject): Promise<{
   project: StudioProject;
@@ -287,10 +341,8 @@ export async function hydrateProjectAudio(project: StudioProject): Promise<{
   missing: number;
 }> {
   const mix = project.audioMix;
-  if (!mix) return { project, restored: 0, missing: 0 };
-
-  const nextMix: StudioProject['audioMix'] = { ...mix };
-  let changed = false;
+  let nextMix: StudioProject['audioMix'] = mix;
+  let mixChanged = false;
   let restored = 0;
   const missingRefs = new Set<string>();
 
@@ -303,85 +355,116 @@ export async function hydrateProjectAudio(project: StudioProject): Promise<{
         return objectUrl;
       }
     } catch (err) {
-      console.warn('[Studio Motion HC] Lecture d’une piste audio IndexedDB impossible.', err);
+      console.warn('[Studio Motion HC] Lecture d’un média IndexedDB impossible.', err);
     }
     missingRefs.add(url);
     return null;
   };
 
-  // Musique importée
-  if (typeof nextMix.customMusicUrl === 'string') {
-    const next = await resolve(nextMix.customMusicUrl);
-    if (next !== nextMix.customMusicUrl) {
-      nextMix.customMusicUrl = typeof next === 'string' ? next : null;
-      if (!nextMix.customMusicUrl) nextMix.customMusicName = null;
-      changed = true;
+  if (mix) {
+    // Musique importée
+    if (typeof nextMix.customMusicUrl === 'string') {
+      const next = await resolve(nextMix.customMusicUrl);
+      if (next !== nextMix.customMusicUrl) {
+        nextMix.customMusicUrl = typeof next === 'string' ? next : null;
+        if (!nextMix.customMusicUrl) nextMix.customMusicName = null;
+        mixChanged = true;
+      }
     }
-  }
-  if (nextMix.musicSource === 'custom' && !nextMix.customMusicUrl) {
-    nextMix.musicSource = 'preset';
-    changed = true;
-  }
+    if (nextMix.musicSource === 'custom' && !nextMix.customMusicUrl) {
+      nextMix.musicSource = 'preset';
+      mixChanged = true;
+    }
 
-  // Voix off
-  if (typeof nextMix.voiceUrl === 'string') {
-    const next = await resolve(nextMix.voiceUrl);
-    if (next !== nextMix.voiceUrl) {
-      nextMix.voiceUrl = typeof next === 'string' ? next : null;
-      changed = true;
+    // Voix off
+    if (typeof nextMix.voiceUrl === 'string') {
+      const next = await resolve(nextMix.voiceUrl);
+      if (next !== nextMix.voiceUrl) {
+        nextMix.voiceUrl = typeof next === 'string' ? next : null;
+        mixChanged = true;
+      }
     }
-  }
-  if (nextMix.voiceClips && nextMix.voiceClips.length > 0) {
-    const clips: NonNullable<StudioProject['audioMix']['voiceClips']> = [];
-    let clipsChanged = false;
-    for (const clip of nextMix.voiceClips) {
-      const next = await resolve(clip.audioUrl);
-      if (typeof next === 'string') {
-        if (next === clip.audioUrl) {
-          clips.push(clip);
+    if (nextMix.voiceClips && nextMix.voiceClips.length > 0) {
+      const clips: NonNullable<StudioProject['audioMix']['voiceClips']> = [];
+      let clipsChanged = false;
+      for (const clip of nextMix.voiceClips) {
+        const next = await resolve(clip.audioUrl);
+        if (typeof next === 'string') {
+          if (next === clip.audioUrl) {
+            clips.push(clip);
+          } else {
+            clips.push({ ...clip, audioUrl: next });
+            clipsChanged = true;
+          }
         } else {
-          clips.push({ ...clip, audioUrl: next });
           clipsChanged = true;
         }
-      } else {
-        clipsChanged = true;
+      }
+      if (clipsChanged) {
+        nextMix.voiceClips = clips;
+        mixChanged = true;
       }
     }
-    if (clipsChanged) {
-      nextMix.voiceClips = clips;
-      changed = true;
-    }
-  }
 
-  // SFX personnalisés
-  if (nextMix.customSfxEvents && nextMix.customSfxEvents.length > 0) {
-    const events: NonNullable<StudioProject['audioMix']['customSfxEvents']> = [];
-    let eventsChanged = false;
-    for (const event of nextMix.customSfxEvents) {
-      if (!event.audioUrl) {
-        events.push(event);
-        continue;
-      }
-      const next = await resolve(event.audioUrl);
-      if (typeof next === 'string') {
-        if (next === event.audioUrl) {
+    // SFX personnalisés
+    if (nextMix.customSfxEvents && nextMix.customSfxEvents.length > 0) {
+      const events: NonNullable<StudioProject['audioMix']['customSfxEvents']> = [];
+      let eventsChanged = false;
+      for (const event of nextMix.customSfxEvents) {
+        if (!event.audioUrl) {
           events.push(event);
+          continue;
+        }
+        const next = await resolve(event.audioUrl);
+        if (typeof next === 'string') {
+          if (next === event.audioUrl) {
+            events.push(event);
+          } else {
+            events.push({ ...event, audioUrl: next });
+            eventsChanged = true;
+          }
         } else {
-          events.push({ ...event, audioUrl: next });
           eventsChanged = true;
         }
-      } else {
-        eventsChanged = true;
       }
-    }
-    if (eventsChanged) {
-      nextMix.customSfxEvents = events;
-      changed = true;
+      if (eventsChanged) {
+        nextMix.customSfxEvents = events;
+        mixChanged = true;
+      }
     }
   }
 
+  // Médias du moteur Motion 3D
+  const scene = project.motionScene;
+  let nextScene: StudioProject['motionScene'] = scene;
+  if (scene && scene.layers.length > 0) {
+    let layersChanged = false;
+    const layers: NonNullable<StudioProject['motionScene']>['layers'] = [];
+    for (const layer of scene.layers) {
+      if ((layer.kind === 'image' || layer.kind === 'video') && isIdbRef(layer.mediaUrl)) {
+        const next = await resolve(layer.mediaUrl);
+        if (next !== layer.mediaUrl) {
+          layers.push({ ...layer, mediaUrl: typeof next === 'string' ? next : null });
+          layersChanged = true;
+          continue;
+        }
+      }
+      layers.push(layer);
+    }
+    if (layersChanged) {
+      nextScene = { ...scene, layers };
+    }
+  }
+
+  const projectChanged = mixChanged || nextScene !== scene;
   return {
-    project: changed ? { ...project, audioMix: nextMix } : project,
+    project: projectChanged
+      ? {
+          ...project,
+          ...(mixChanged ? { audioMix: nextMix } : {}),
+          ...(nextScene !== scene ? { motionScene: nextScene } : {}),
+        }
+      : project,
     restored,
     missing: missingRefs.size,
   };

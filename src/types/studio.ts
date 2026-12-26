@@ -13,6 +13,9 @@ export type VideoStyleId =
 
 export type AspectRatioId = '16:9' | '9:16' | '1:1';
 
+/** Résolution d'export vidéo : 1080p (par défaut) ou 4K UHD. */
+export type ExportResolutionId = '1080p' | '4k';
+
 export type AudioMoodId =
   | 'troiscoups-lounge'
   | 'corporate-pulse'
@@ -210,6 +213,86 @@ export interface ElementTransform {
   opacity?: number; // 0..1 layer opacity
 }
 
+// ---------------------------------------------------------------------------
+// Moteur Motion 3D : plans image / vidéo / texte, caméra perspective, keyframes
+// ---------------------------------------------------------------------------
+
+export type MotionKeyframeEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'expoOut' | 'hold';
+
+export interface MotionKeyframe {
+  id: string;
+  time: number; // secondes sur la timeline du projet
+  value: number;
+  easing: MotionKeyframeEasing; // lissage du segment qui part de cette clé vers la suivante
+}
+
+export type Motion3DProp =
+  | 'x'
+  | 'y'
+  | 'z'
+  | 'rotationX'
+  | 'rotationY'
+  | 'rotationZ'
+  | 'scale'
+  | 'opacity';
+
+export type MotionCameraProp = 'x' | 'y' | 'z' | 'rotationX' | 'rotationY' | 'rotationZ' | 'fov';
+
+export type Motion3DLayerKind = 'image' | 'video' | 'text';
+
+export interface Motion3DLayerTransform {
+  x: number; // unités monde (caméra par défaut à z = 12.5, regard vers -Z)
+  y: number;
+  z: number;
+  rotationX: number; // degrés
+  rotationY: number; // degrés
+  rotationZ: number; // degrés
+  scale: number;
+  opacity: number; // 0..1
+}
+
+export interface Motion3DLayer {
+  id: string;
+  name: string;
+  kind: Motion3DLayerKind;
+  visible: boolean;
+  /** URL image/vidéo (blob:, idb:// ou http). Requis pour kind image/video. */
+  mediaUrl: string | null;
+  text?: string;
+  textColor?: string;
+  /** Dimensions du plan en unités monde à l'échelle 1. */
+  width: number;
+  height: number;
+  /** Fenêtre d'apparition sur la timeline (secondes). endSec = 0 => jusqu'à la fin. */
+  startSec: number;
+  endSec: number;
+  /** Décalage de lecture dans la vidéo source (secondes). */
+  videoOffsetSec?: number;
+  loop?: boolean;
+  transform: Motion3DLayerTransform;
+  tracks?: Partial<Record<Motion3DProp, MotionKeyframe[]>>;
+}
+
+export interface Motion3DCamera {
+  x: number;
+  y: number;
+  z: number;
+  rotationX: number; // degrés
+  rotationY: number; // degrés
+  rotationZ: number; // degrés
+  fov: number; // champ de vision vertical en degrés
+  tracks?: Partial<Record<MotionCameraProp, MotionKeyframe[]>>;
+}
+
+export interface Motion3DScene {
+  enabled: boolean;
+  /** true = se superpose au rendu (fond transparent) ; false = fond opaque bgColor. */
+  transparent: boolean;
+  bgColor: string;
+  layers: Motion3DLayer[];
+  camera: Motion3DCamera;
+}
+
 export type ColorFilterId = 'none' | 'warm-gold' | 'cool-tech' | 'high-contrast' | 'noir';
 
 export type SceneTransitionId = 'fade' | 'zoom-in' | 'slide-left' | 'wipe' | 'cut';
@@ -311,6 +394,8 @@ export interface StudioProject {
   globalBackground?: BackgroundImageConfig;
   sceneBackgrounds?: Record<string, BackgroundImageConfig>;
   elementTransforms?: Record<string, Record<string, ElementTransform>>;
+  /** Moteur Motion 3D (WebGL) : plans image/vidéo/texte, caméra et keyframes. */
+  motionScene?: Motion3DScene;
 }
 
 export interface ComputedSceneSlot {
