@@ -180,9 +180,11 @@ function makePinkAirBuffer(ctx: BaseAudioContext, durSec: number): AudioBuffer {
 }
 
 /**
- * Calibration des samples MP3 du pack (`/assets/sfx`) : les niveaux d'origine
- * allaient de -2,5 dBFS à -23 dBFS, ce qui rendait certains sons agressifs et
- * d'autres inaudibles. On ramène chaque crête autour de -12 dBFS avant le bus SFX.
+ * Calibration des samples MP3 (`/assets/sfx`) : les niveaux d'origine allaient
+ * de -2,5 dBFS à -23 dBFS, ce qui rendait certains sons agressifs et d'autres
+ * inaudibles. On ramène chaque crête autour de -12 dBFS avant le bus SFX.
+ * Concerne le pack YouTube et les effets MP3 placés explicitement : le pack
+ * Troiscoups, lui, est désormais entièrement synthétisé (aucun sample bruité).
  */
 const SFX_SAMPLE_CALIBRATION: Record<SoundType, number> = {
   whoosh: 0.6, // sfx_whoosh_fast (~-7,6 dBFS) → ~-12 dBFS
@@ -199,7 +201,8 @@ const SFX_SAMPLE_CALIBRATION: Record<SoundType, number> = {
 /**
  * Synthèse feutrée « Maison HC » : timbres doux, attaques arrondies, notes
  * alignées sur la gamme de prestige-piano (Do / Mi / Sol / Si), crêtes ~-12 dBFS.
- * Sert de secours quand un sample n'est pas encore décodé, ou de pack classic.
+ * C'est le son du pack Troiscoups (plus aucun sample MP3 bruité pour ce pack) ;
+ * les samples ne servent qu'au pack YouTube et aux MP3 placés explicitement.
  */
 function scheduleTroiscoupsSfx(
   ctx: BaseAudioContext,
@@ -865,24 +868,21 @@ function collectSceneSfxCues(
     const dur = Math.max(1, slot.end - slot.start);
 
     if (pack === 'troiscoups' || pack === 'youtube-pack') {
-      // Partition feutrée « Maison HC » : une transition douce par entrée de scène,
-      // puis 3 à 5 accents discrets calés sur les temps forts du template.
-      // (Fini les rafales d'alert/type/pop et les whoosh empilés de l'ancienne version.)
+      // Partition feutrée « Maison HC » : AUCUN son à la bascule de page. Les
+      // whoosh de changement de scène (samples de bruit blanc + révélation
+      // bruitée) étaient perçus comme un bruit parasite au moment où la vidéo
+      // passe à la scène suivante ; la musique porte seule la transition.
+      // Il ne reste que 2 à 5 accents doux à l'intérieur de chaque scène.
       if (slot.start <= 0.02) {
-        cues.push({ time: 0.22, type: 'reveal' });
-      } else if (slot.key === 'cta') {
-        cues.push({ time: slot.start, type: 'impact' });
-      } else {
-        cues.push({ time: slot.start, type: 'whoosh' });
+        cues.push({ time: 0.22, type: 'reveal' }); // ouverture : nappe chaude
       }
 
       if (slot.key === 'hook') {
-        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' }); // entrée de la carte
+        cues.push({ time: slot.start + dur * 0.36, type: 'pop' }); // entrée de la carte
         cues.push({ time: slot.start + dur * 0.64, type: 'click' }); // bascule du toggle
         cues.push({ time: slot.start + dur * 0.84, type: 'chime' }); // étoile / validation
       } else if (slot.key === 'tension') {
         cues.push({ time: slot.start + dur * 0.2, type: 'pop' }); // carte audit
-        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' }); // sous-bloc comparatif
         cues.push({ time: slot.start + dur * 0.6, type: 'chime' }); // pastille « chirurgicale »
         cues.push({ time: slot.start + dur * 0.72, type: 'impact' }); // verdict / radar
       } else if (slot.key === 'solution') {
@@ -891,7 +891,6 @@ function collectSceneSfxCues(
         cues.push({ time: slot.start + dur * 0.38, type: 'type' });
         cues.push({ time: slot.start + dur * 0.43, type: 'type' });
         cues.push({ time: slot.start + dur * 0.47, type: 'riser' }); // montée vers la grille
-        cues.push({ time: slot.start + dur * 0.57, type: 'whoosh' });
         cues.push({ time: slot.start + dur * 0.66, type: 'chime' }); // les 4 étapes s'allument
       } else if (slot.key === 'metrics') {
         cues.push({ time: slot.start + dur * 0.16, type: 'pop' });
@@ -900,17 +899,14 @@ function collectSceneSfxCues(
         cues.push({ time: slot.start + dur * 0.66, type: 'chime' });
       } else if (slot.key === 'pillars') {
         cues.push({ time: slot.start + dur * 0.16, type: 'pop' });
-        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' }); // cartes offres
         cues.push({ time: slot.start + dur * 0.62, type: 'pop' });
         cues.push({ time: slot.start + dur * 0.76, type: 'chime' });
       } else if (slot.key === 'team') {
         cues.push({ time: slot.start + dur * 0.2, type: 'riser' }); // barre de progression
-        cues.push({ time: slot.start + dur * 0.44, type: 'whoosh' });
         cues.push({ time: slot.start + dur * 0.66, type: 'pop' });
         cues.push({ time: slot.start + dur * 0.82, type: 'chime' });
       } else if (slot.key === 'cta') {
         cues.push({ time: slot.start + dur * 0.12, type: 'click' }); // pilule téléphone
-        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' }); // carte de visite
         cues.push({ time: slot.start + dur * 0.43, type: 'reveal' }); // arrivée du lockup
         cues.push({ time: slot.start + dur * 0.66, type: 'chime' });
       } else {
@@ -1283,9 +1279,11 @@ class MotionSoundEngine {
     sampleBufferOverride?: AudioBuffer | null
   ): void {
     const safeWhen = Math.max(0, when);
+    // Le pack Troiscoups est 100 % synthèse feutrée : seuls le pack YouTube et
+    // les effets MP3 explicitement placés (explicitAudioUrl) utilisent un sample.
     const resolvedUrl =
       explicitAudioUrl ||
-      ((pack === 'youtube-pack' || pack === 'troiscoups') ? YOUTUBE_PACK_MAP[type] : undefined);
+      (pack === 'youtube-pack' ? YOUTUBE_PACK_MAP[type] : undefined);
     const buf = sampleBufferOverride ?? (resolvedUrl ? this.decodedCache.get(resolvedUrl) : undefined);
     if (buf) {
       const src = ctx.createBufferSource();
@@ -1319,7 +1317,7 @@ class MotionSoundEngine {
     const pack = packOverride ?? this.mix.sfxPack ?? 'troiscoups';
     const targetUrl =
       audioUrlOverride ||
-      ((pack === 'youtube-pack' || pack === 'troiscoups') ? YOUTUBE_PACK_MAP[type] : undefined);
+      (pack === 'youtube-pack' ? YOUTUBE_PACK_MAP[type] : undefined);
 
     const play = async () => {
       if (!this.sfxBus) return;
@@ -1468,7 +1466,7 @@ class MotionSoundEngine {
     const sfxPack = mix.sfxPack ?? 'troiscoups';
     const sfxUrlSet = new Set<string>();
     if (mix.sfxEnabled && mix.sfxVolume > 0) {
-      if (sfxPack === 'youtube-pack' || sfxPack === 'troiscoups') {
+      if (sfxPack === 'youtube-pack') {
         Object.values(YOUTUBE_PACK_MAP).forEach((u) => sfxUrlSet.add(u));
       }
       for (const ev of mix.customSfxEvents ?? []) {
@@ -1576,9 +1574,7 @@ class MotionSoundEngine {
         for (const cue of cues) {
           if (cue.time < durationSec - 0.05) {
             const packUrl =
-              sfxPack === 'youtube-pack' || sfxPack === 'troiscoups'
-                ? YOUTUBE_PACK_MAP[cue.type]
-                : undefined;
+              sfxPack === 'youtube-pack' ? YOUTUBE_PACK_MAP[cue.type] : undefined;
             this.scheduleSampleOrSynthSfx(
               offline,
               sfxBus,
@@ -1598,9 +1594,7 @@ class MotionSoundEngine {
           g.connect(sfxBus);
           const resolvedUrl =
             ev.audioUrl ||
-            ((sfxPack === 'youtube-pack' || sfxPack === 'troiscoups')
-              ? YOUTUBE_PACK_MAP[ev.type]
-              : undefined);
+            (sfxPack === 'youtube-pack' ? YOUTUBE_PACK_MAP[ev.type] : undefined);
           this.scheduleSampleOrSynthSfx(
             offline,
             g,

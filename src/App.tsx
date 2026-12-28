@@ -171,7 +171,9 @@ export default function App() {
   const [speed, setSpeed] = useState<1 | 1.5>(1);
   const [soundOn, setSoundOn] = useState(true);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
-  const [showSubtitles, setShowSubtitles] = useState(true);
+  // Transcription / sous-titres désactivés par défaut : la vidéo reste propre,
+  // le bouton « Sous-titres » du dock permet de les réactiver à la demande.
+  const [showSubtitles, setShowSubtitles] = useState(false);
   const [exportResolution, setExportResolution] = useState<ExportResolutionId>('1080p');
 
   const [isExportingVideo, setIsExportingVideo] = useState(false);
