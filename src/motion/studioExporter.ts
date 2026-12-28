@@ -2,6 +2,7 @@ import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { soundEngine } from '@/src/audio/soundEngine';
 import { computeTimeline, DEFAULT_AUDIO_MIX, getDimensionsForRatio } from '@/src/data/presets';
 import { DJIDA_BOUTIQUE_ALL_ASSET_URLS } from '@/src/motion/renderDjidaBoutiqueMaster';
+import { CABINET_HC_BRAND_ASSET_URLS } from '@/src/motion/renderCabinetHcMaster';
 import { renderStudioFrame, StudioAssets } from '@/src/motion/renderStudioFrame';
 import { compositeMotion3DCanvas, Motion3DCompositor } from '@/src/motion/motion3dEngine';
 import { projectNeedsMotion3D } from '@/src/motion/motion3dModel';
@@ -551,6 +552,9 @@ export async function exportStudioProjectVideo(options: {
   });
   if (project.styleId === 'djida-boutique') {
     DJIDA_BOUTIQUE_ALL_ASSET_URLS.forEach((url) => extraUrlSet.add(url));
+  }
+  if (project.styleId === 'cabinet-hc') {
+    CABINET_HC_BRAND_ASSET_URLS.forEach((url) => extraUrlSet.add(url));
   }
   const extraUrls = Array.from(extraUrlSet);
 

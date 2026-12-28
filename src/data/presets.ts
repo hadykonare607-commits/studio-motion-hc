@@ -94,11 +94,11 @@ export const VIDEO_STYLES: VideoStyleMeta[] = [
   {
     id: 'cabinet-hc',
     name: 'Cabinet HC · Film Multi-Templates',
-    tag: 'Fusion Agence Chart + Troiscoups UI · Noir, Blanc & Rose',
+    tag: 'Fusion Agence Chart + Troiscoups UI · Encre Nuit & Or',
     description:
-      'Présentation brève du Cabinet HC et offre complète combinant tous vos templates envoyés (sans mention d’équipe). Identité HD Creative House : noir, blanc et rose signature.',
+      'Présentation brève du Cabinet HC et offre complète combinant tous vos templates envoyés (sans mention d’équipe). Identité Cabinet HC : encre nuit, ivoire et or.',
     defaultFont: 'modern-sans',
-    defaultAudio: 'troiscoups-lounge',
+    defaultAudio: 'prestige-piano',
   },
   {
     id: 'kinetic-saas',
@@ -452,11 +452,11 @@ export const CLIENT_PRESETS: StudioProject[] = [
     companyName: 'CABINET HC',
     sector: 'Cabinet Hybride · Data Science & Communication d’Influence',
     slogan: 'Du Diagnostic à l’Influence.',
-    logoUrl: '/brand/hd-monogram-light.png',
-    bgColor: '#0b090a',
-    accentColor: '#f090bc',
-    secondaryColor: '#fbc7df',
-    surfaceColor: '#f7f4f5',
+    logoUrl: '/brand/cabinet-hc-monogram.png',
+    bgColor: '#0b0f17',
+    accentColor: '#c5a059',
+    secondaryColor: '#e2c044',
+    surfaceColor: '#f6f4ef',
     mockupImages: [null, null, null],
     hookTag: 'CABINET HYBRIDE · DATA & INFLUENCE',
     hookHeadline: 'Vous êtes une entreprise ? Une PME ou vous avez une idée de business ?',
@@ -518,7 +518,38 @@ export const CLIENT_PRESETS: StudioProject[] = [
       team: true,
       cta: true,
     },
-    audioMix: { ...DEFAULT_AUDIO_MIX },
+    audioMix: {
+      ...DEFAULT_AUDIO_MIX,
+      musicSource: 'preset',
+      musicVolume: 0.8,
+      sfxEnabled: true,
+      sfxVolume: 0.72,
+      sfxPack: 'troiscoups',
+      useAutoSfx: true,
+      voiceVolume: 1.2,
+      duckMusicOnVoice: true,
+      voicePersona: 'garcon-charon',
+      voiceTone: 'grave',
+      voiceStylePrompt:
+        'Voix masculine grave et posée, débit lent, ton cabinet de conseil premium ; pauses marquées, aucune emphase publicitaire.',
+      // Script voix off Cabinet HC (7 scènes) : prêt pour la synchronisation de l’enregistrement.
+      voiceScripts: {
+        'builtin:hook':
+          'Vous êtes une entreprise, une PME ? Ou vous avez une idée de business ?',
+        'builtin:tension':
+          'Sans données réelles, votre communication tire à l’aveugle. Ici, nous isolons les causes, pas les symptômes.',
+        'builtin:solution':
+          'Un cabinet hybride : data science simple et communication d’influence. Quatre étapes : écoute, data, diagnostic, plan d’action.',
+        'builtin:metrics':
+          'Un diagnostic clair en quatre heures. Une vision à trois cent soixante degrés. Une confidentialité absolue.',
+        'builtin:pillars':
+          'Idées de business, PME, grandes entreprises, institutions, entreprises en difficulté : une offre complète pour chaque situation.',
+        'builtin:team':
+          'Un pilotage sous contrat de performance, d’un à trois mois. Une exécution ancrée sur le terrain.',
+        'builtin:cta':
+          'Cabinet HC. Du diagnostic à l’influence. Planifions votre diagnostic. Appelez-nous au 78 102 32 65.',
+      },
+    },
   },
   {
     id: 'preset-agence-chart',

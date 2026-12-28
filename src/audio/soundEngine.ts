@@ -97,8 +97,9 @@ const MOOD_CONFIGS: Record<AudioMoodId, MoodConfig> = {
   },
   'prestige-piano': {
     bpm: 84,
-    kickVol: 0.07,
-    hatVol: 0.012,
+    // Score feutré : quasi pas de percussion, pad et arpèges doux en avant.
+    kickVol: 0.045,
+    hatVol: 0,
     padType: 'sine',
     chords: [
       { bass: 65.41, pad: [130.81, 196.0, 246.94, 329.63], arp: [392.0, 493.88, 523.25, 659.25] },
@@ -157,6 +158,8 @@ const MOOD_CONFIGS: Record<AudioMoodId, MoodConfig> = {
   },
 };
 
+const PACK_SAMPLE_URLS = new Set<string>(Object.values(YOUTUBE_PACK_MAP));
+
 function makePinkAirBuffer(ctx: BaseAudioContext, durSec: number): AudioBuffer {
   const len = Math.max(1, Math.floor(ctx.sampleRate * durSec));
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -176,6 +179,28 @@ function makePinkAirBuffer(ctx: BaseAudioContext, durSec: number): AudioBuffer {
   return buf;
 }
 
+/**
+ * Calibration des samples MP3 du pack (`/assets/sfx`) : les niveaux d'origine
+ * allaient de -2,5 dBFS à -23 dBFS, ce qui rendait certains sons agressifs et
+ * d'autres inaudibles. On ramène chaque crête autour de -12 dBFS avant le bus SFX.
+ */
+const SFX_SAMPLE_CALIBRATION: Record<SoundType, number> = {
+  whoosh: 0.6, // sfx_whoosh_fast (~-7,6 dBFS) → ~-12 dBFS
+  impact: 2.3, // sfx_boom_accent (~-19,5 dBFS)
+  riser: 2.2, // sfx_kinetic_riser (~-19,2 dBFS)
+  pop: 2.7, // sfx_pop_clean (~-21,1 dBFS)
+  chime: 1.9, // sfx_bell_ding (~-18,0 dBFS)
+  alert: 2.6, // sfx_glitch_hit (~-21,9 dBFS)
+  reveal: 0.34, // sfx_overlay_in (~-2,5 dBFS) — le coupable principal avant refonte
+  click: 1.9, // sfx_mouse_click (~-18,1 dBFS)
+  type: 2.6, // sfx_type_hit (~-20,7 dBFS)
+};
+
+/**
+ * Synthèse feutrée « Maison HC » : timbres doux, attaques arrondies, notes
+ * alignées sur la gamme de prestige-piano (Do / Mi / Sol / Si), crêtes ~-12 dBFS.
+ * Sert de secours quand un sample n'est pas encore décodé, ou de pack classic.
+ */
 function scheduleTroiscoupsSfx(
   ctx: BaseAudioContext,
   dest: AudioNode,
@@ -184,25 +209,25 @@ function scheduleTroiscoupsSfx(
 ): void {
   switch (type) {
     case 'whoosh': {
-      // Silky Troiscoups satin air swish + velvet sub lift
-      const dur = 0.28;
+      // Souffle de satin feutré : bruit rose dans une bande étroite, sans souffle brutal.
+      const dur = 0.36;
       const noise = ctx.createBufferSource();
       noise.buffer = makePinkAirBuffer(ctx, dur);
 
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(320, safeWhen);
-      bp.frequency.exponentialRampToValueAtTime(1950, safeWhen + 0.12);
-      bp.frequency.exponentialRampToValueAtTime(420, safeWhen + dur);
-      bp.Q.value = 1.05;
+      bp.frequency.setValueAtTime(280, safeWhen);
+      bp.frequency.exponentialRampToValueAtTime(1150, safeWhen + 0.15);
+      bp.frequency.exponentialRampToValueAtTime(380, safeWhen + dur);
+      bp.Q.value = 0.9;
 
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(2800, safeWhen);
+      lp.frequency.setValueAtTime(2400, safeWhen);
 
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.001, safeWhen);
-      g.gain.exponentialRampToValueAtTime(0.26, safeWhen + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.22, safeWhen + 0.11);
       g.gain.exponentialRampToValueAtTime(0.001, safeWhen + dur);
 
       noise.connect(bp);
@@ -214,41 +239,42 @@ function scheduleTroiscoupsSfx(
       const sub = ctx.createOscillator();
       const subGain = ctx.createGain();
       sub.type = 'sine';
-      sub.frequency.setValueAtTime(98, safeWhen + 0.02);
-      sub.frequency.exponentialRampToValueAtTime(44, safeWhen + 0.19);
-      subGain.gain.setValueAtTime(0.001, safeWhen + 0.02);
-      subGain.gain.exponentialRampToValueAtTime(0.14, safeWhen + 0.055);
-      subGain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.2);
+      sub.frequency.setValueAtTime(88, safeWhen + 0.03);
+      sub.frequency.exponentialRampToValueAtTime(50, safeWhen + 0.22);
+      subGain.gain.setValueAtTime(0.001, safeWhen + 0.03);
+      subGain.gain.exponentialRampToValueAtTime(0.06, safeWhen + 0.075);
+      subGain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.24);
       sub.connect(subGain);
       subGain.connect(dest);
-      sub.start(safeWhen + 0.02);
-      sub.stop(safeWhen + 0.22);
+      sub.start(safeWhen + 0.03);
+      sub.stop(safeWhen + 0.26);
       break;
     }
 
     case 'impact': {
-      // Deep velvet sub drop + soft air knock (reference video transition/outro)
+      // Impact feutré : sub doux + toc mat, sans claquement.
       const sub = ctx.createOscillator();
       const subGain = ctx.createGain();
       sub.type = 'sine';
-      sub.frequency.setValueAtTime(124, safeWhen);
-      sub.frequency.exponentialRampToValueAtTime(36, safeWhen + 0.32);
+      sub.frequency.setValueAtTime(96, safeWhen);
+      sub.frequency.exponentialRampToValueAtTime(42, safeWhen + 0.34);
       subGain.gain.setValueAtTime(0.001, safeWhen);
-      subGain.gain.exponentialRampToValueAtTime(0.36, safeWhen + 0.014);
-      subGain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.42);
+      subGain.gain.exponentialRampToValueAtTime(0.26, safeWhen + 0.022);
+      subGain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.44);
       sub.connect(subGain);
       subGain.connect(dest);
       sub.start(safeWhen);
-      sub.stop(safeWhen + 0.44);
+      sub.stop(safeWhen + 0.46);
 
       const knock = ctx.createBufferSource();
-      knock.buffer = makePinkAirBuffer(ctx, 0.06);
+      knock.buffer = makePinkAirBuffer(ctx, 0.07);
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(640, safeWhen);
+      lp.frequency.setValueAtTime(520, safeWhen);
       const kg = ctx.createGain();
-      kg.gain.setValueAtTime(0.24, safeWhen);
-      kg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.055);
+      kg.gain.setValueAtTime(0.001, safeWhen);
+      kg.gain.exponentialRampToValueAtTime(0.1, safeWhen + 0.008);
+      kg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.07);
       knock.connect(lp);
       lp.connect(kg);
       kg.connect(dest);
@@ -257,45 +283,59 @@ function scheduleTroiscoupsSfx(
     }
 
     case 'riser': {
-      // Silk reverse air breath into reveal
-      const dur = 0.46;
+      // Montée d'air soyeuse, sans stridence.
+      const dur = 0.6;
       const src = ctx.createBufferSource();
       src.buffer = makePinkAirBuffer(ctx, dur);
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(300, safeWhen);
-      bp.frequency.exponentialRampToValueAtTime(2900, safeWhen + dur);
-      bp.Q.value = 1.8;
+      bp.frequency.setValueAtTime(260, safeWhen);
+      bp.frequency.exponentialRampToValueAtTime(1700, safeWhen + dur);
+      bp.Q.value = 1.1;
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.001, safeWhen);
-      g.gain.exponentialRampToValueAtTime(0.2, safeWhen + dur - 0.04);
+      g.gain.exponentialRampToValueAtTime(0.22, safeWhen + dur - 0.06);
       g.gain.exponentialRampToValueAtTime(0.001, safeWhen + dur);
       src.connect(bp);
       bp.connect(g);
       g.connect(dest);
       src.start(safeWhen);
+
+      // Note tenue (Sol3 → Do4) qui donne une intention musicale à la montée.
+      const tone = ctx.createOscillator();
+      const tg = ctx.createGain();
+      tone.type = 'sine';
+      tone.frequency.setValueAtTime(196.0, safeWhen);
+      tone.frequency.exponentialRampToValueAtTime(261.63, safeWhen + dur);
+      tg.gain.setValueAtTime(0.001, safeWhen);
+      tg.gain.exponentialRampToValueAtTime(0.035, safeWhen + dur - 0.08);
+      tg.gain.exponentialRampToValueAtTime(0.001, safeWhen + dur);
+      tone.connect(tg);
+      tg.connect(dest);
+      tone.start(safeWhen);
+      tone.stop(safeWhen + dur + 0.02);
       break;
     }
 
     case 'pop': {
-      // Glassy bubble pop with subtle octave harmonic
+      // Goutte musicale douce (pas de bulle criarde).
       const osc = ctx.createOscillator();
       const harm = ctx.createOscillator();
       const gain = ctx.createGain();
       const hGain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(390, safeWhen);
-      osc.frequency.exponentialRampToValueAtTime(920, safeWhen + 0.055);
+      osc.frequency.setValueAtTime(330, safeWhen);
+      osc.frequency.exponentialRampToValueAtTime(620, safeWhen + 0.06);
       harm.type = 'sine';
-      harm.frequency.setValueAtTime(780, safeWhen);
-      harm.frequency.exponentialRampToValueAtTime(1480, safeWhen + 0.055);
+      harm.frequency.setValueAtTime(660, safeWhen);
+      harm.frequency.exponentialRampToValueAtTime(990, safeWhen + 0.06);
 
       gain.gain.setValueAtTime(0.001, safeWhen);
-      gain.gain.exponentialRampToValueAtTime(0.21, safeWhen + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.2, safeWhen + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.1);
       hGain.gain.setValueAtTime(0.001, safeWhen);
-      hGain.gain.exponentialRampToValueAtTime(0.06, safeWhen + 0.01);
-      hGain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.075);
+      hGain.gain.exponentialRampToValueAtTime(0.035, safeWhen + 0.012);
+      hGain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.08);
 
       osc.connect(gain);
       harm.connect(hGain);
@@ -303,111 +343,121 @@ function scheduleTroiscoupsSfx(
       hGain.connect(dest);
       osc.start(safeWhen);
       harm.start(safeWhen);
-      osc.stop(safeWhen + 0.1);
+      osc.stop(safeWhen + 0.11);
       harm.stop(safeWhen + 0.09);
       break;
     }
 
     case 'chime': {
-      // Crystalline major-9th bell cascade (like $30,000 / Airbnb reveal)
-      [587.33, 739.99, 880.0, 1174.66, 1479.98].forEach((f, idx) => {
+      // Carillon célesta : Mi–Sol–Si–Mi, sinusoïdes douces qui se chevauchent longuement.
+      [659.25, 783.99, 987.77, 1174.66].forEach((f, idx) => {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
-        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-        const t0 = safeWhen + idx * 0.036;
+        osc.type = 'sine';
+        const t0 = safeWhen + idx * 0.06;
         osc.frequency.setValueAtTime(f, t0);
         g.gain.setValueAtTime(0.001, t0);
-        g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+        g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.05 - idx * 0.08);
         osc.connect(g);
         g.connect(dest);
         osc.start(t0);
-        osc.stop(t0 + 0.45);
+        osc.stop(t0 + 1.1);
       });
+      const body = ctx.createOscillator();
+      const bg = ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(329.63, safeWhen);
+      bg.gain.setValueAtTime(0.001, safeWhen);
+      bg.gain.exponentialRampToValueAtTime(0.028, safeWhen + 0.04);
+      bg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.7);
+      body.connect(bg);
+      bg.connect(dest);
+      body.start(safeWhen);
+      body.stop(safeWhen + 0.72);
       break;
     }
 
     case 'reveal': {
-      // Warm horizon chord swell + subtle sparkle ping
-      [220.0, 277.18, 329.63, 440.0].forEach((f) => {
+      // Nappe chaleureuse (Do–Sol–Mi–Si) + petit scintillement.
+      [130.81, 196.0, 329.63, 493.88].forEach((f) => {
         const osc = ctx.createOscillator();
         const lp = ctx.createBiquadFilter();
         const g = ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(f, safeWhen);
         lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(1400, safeWhen);
+        lp.frequency.setValueAtTime(900, safeWhen);
         g.gain.setValueAtTime(0.001, safeWhen);
-        g.gain.exponentialRampToValueAtTime(0.085, safeWhen + 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.68);
+        g.gain.exponentialRampToValueAtTime(0.062, safeWhen + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.95);
         osc.connect(lp);
         lp.connect(g);
         g.connect(dest);
         osc.start(safeWhen);
-        osc.stop(safeWhen + 0.72);
+        osc.stop(safeWhen + 1.0);
       });
 
       const ping = ctx.createOscillator();
       const pg = ctx.createGain();
       ping.type = 'sine';
-      ping.frequency.setValueAtTime(1108.73, safeWhen + 0.08);
-      pg.gain.setValueAtTime(0.001, safeWhen + 0.08);
-      pg.gain.exponentialRampToValueAtTime(0.08, safeWhen + 0.1);
-      pg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.52);
+      ping.frequency.setValueAtTime(880.0, safeWhen + 0.1);
+      pg.gain.setValueAtTime(0.001, safeWhen + 0.1);
+      pg.gain.exponentialRampToValueAtTime(0.04, safeWhen + 0.13);
+      pg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.72);
       ping.connect(pg);
       pg.connect(dest);
-      ping.start(safeWhen + 0.08);
-      ping.stop(safeWhen + 0.55);
+      ping.start(safeWhen + 0.1);
+      ping.stop(safeWhen + 0.75);
       break;
     }
 
     case 'alert': {
-      // Soft muted dismiss tap (crossed pills / disabled switch)
-      [0, 0.065].forEach((off, idx) => {
-        const osc = ctx.createOscillator();
-        const lp = ctx.createBiquadFilter();
-        const g = ctx.createGain();
-        osc.type = 'triangle';
-        const f0 = idx === 0 ? 225 : 175;
-        osc.frequency.setValueAtTime(f0, safeWhen + off);
-        osc.frequency.exponentialRampToValueAtTime(f0 * 0.62, safeWhen + off + 0.055);
-        lp.type = 'lowpass';
-        lp.frequency.value = 460;
-        g.gain.setValueAtTime(0.001, safeWhen + off);
-        g.gain.exponentialRampToValueAtTime(0.16, safeWhen + off + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.001, safeWhen + off + 0.075);
-        osc.connect(lp);
-        lp.connect(g);
-        g.connect(dest);
-        osc.start(safeWhen + off);
-        osc.stop(safeWhen + off + 0.085);
-      });
+      // Tic-tac sourd unique (pastille désactivée), plus de double bip agressif.
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(196, safeWhen);
+      osc.frequency.exponentialRampToValueAtTime(147, safeWhen + 0.07);
+      lp.type = 'lowpass';
+      lp.frequency.value = 420;
+      g.gain.setValueAtTime(0.001, safeWhen);
+      g.gain.exponentialRampToValueAtTime(0.18, safeWhen + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.13);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(dest);
+      osc.start(safeWhen);
+      osc.stop(safeWhen + 0.15);
       break;
     }
 
     case 'click': {
-      // Crisp Troiscoups tactile UI toggle switch snap
+      // Bascule tactile feutrée : petit corps sinusoidal + micro toucher filtré.
       const body = ctx.createOscillator();
       const bg = ctx.createGain();
       body.type = 'sine';
-      body.frequency.setValueAtTime(680, safeWhen);
-      body.frequency.exponentialRampToValueAtTime(310, safeWhen + 0.032);
-      bg.gain.setValueAtTime(0.22, safeWhen);
-      bg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.042);
+      body.frequency.setValueAtTime(540, safeWhen);
+      body.frequency.exponentialRampToValueAtTime(330, safeWhen + 0.038);
+      bg.gain.setValueAtTime(0.001, safeWhen);
+      bg.gain.exponentialRampToValueAtTime(0.18, safeWhen + 0.005);
+      bg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.055);
       body.connect(bg);
       bg.connect(dest);
       body.start(safeWhen);
-      body.stop(safeWhen + 0.05);
+      body.stop(safeWhen + 0.065);
 
       const snap = ctx.createBufferSource();
-      snap.buffer = makePinkAirBuffer(ctx, 0.018);
+      snap.buffer = makePinkAirBuffer(ctx, 0.02);
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 1650;
-      bp.Q.value = 2.0;
+      bp.frequency.value = 1300;
+      bp.Q.value = 1.4;
       const sg = ctx.createGain();
-      sg.gain.setValueAtTime(0.24, safeWhen);
-      sg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.018);
+      sg.gain.setValueAtTime(0.001, safeWhen);
+      sg.gain.exponentialRampToValueAtTime(0.06, safeWhen + 0.003);
+      sg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.024);
       snap.connect(bp);
       bp.connect(sg);
       sg.connect(dest);
@@ -416,30 +466,32 @@ function scheduleTroiscoupsSfx(
     }
 
     case 'type': {
-      // Flip-counter / mechanical keystroke micro-tick (~1730Hz resonance)
+      // Touche bois douce : timbre bas, sans cliquetis métallique.
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1820, safeWhen);
-      osc.frequency.exponentialRampToValueAtTime(540, safeWhen + 0.018);
-      g.gain.setValueAtTime(0.14, safeWhen);
-      g.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.024);
+      osc.frequency.setValueAtTime(620, safeWhen);
+      osc.frequency.exponentialRampToValueAtTime(400, safeWhen + 0.024);
+      g.gain.setValueAtTime(0.001, safeWhen);
+      g.gain.exponentialRampToValueAtTime(0.12, safeWhen + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.04);
       osc.connect(g);
       g.connect(dest);
       osc.start(safeWhen);
-      osc.stop(safeWhen + 0.028);
+      osc.stop(safeWhen + 0.045);
 
       const thock = ctx.createOscillator();
       const tg = ctx.createGain();
       thock.type = 'sine';
-      thock.frequency.setValueAtTime(340, safeWhen);
-      thock.frequency.exponentialRampToValueAtTime(140, safeWhen + 0.016);
-      tg.gain.setValueAtTime(0.1, safeWhen);
-      tg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.022);
+      thock.frequency.setValueAtTime(215, safeWhen);
+      thock.frequency.exponentialRampToValueAtTime(150, safeWhen + 0.022);
+      tg.gain.setValueAtTime(0.001, safeWhen);
+      tg.gain.exponentialRampToValueAtTime(0.085, safeWhen + 0.004);
+      tg.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.034);
       thock.connect(tg);
       tg.connect(dest);
       thock.start(safeWhen);
-      thock.stop(safeWhen + 0.026);
+      thock.stop(safeWhen + 0.038);
       break;
     }
   }
@@ -478,7 +530,7 @@ function scheduleSfx(
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.001, safeWhen);
-      gain.gain.exponentialRampToValueAtTime(0.28, safeWhen + 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.15, safeWhen + 0.1);
       gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + dur);
 
       noise.connect(filter);
@@ -493,7 +545,7 @@ function scheduleSfx(
       sub.frequency.setValueAtTime(110, safeWhen + 0.04);
       sub.frequency.exponentialRampToValueAtTime(42, safeWhen + 0.2);
       subGain.gain.setValueAtTime(0.001, safeWhen + 0.04);
-      subGain.gain.exponentialRampToValueAtTime(0.18, safeWhen + 0.07);
+      subGain.gain.exponentialRampToValueAtTime(0.08, safeWhen + 0.07);
       subGain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.22);
       sub.connect(subGain);
       subGain.connect(dest);
@@ -509,7 +561,7 @@ function scheduleSfx(
       osc.frequency.setValueAtTime(140, safeWhen);
       osc.frequency.exponentialRampToValueAtTime(38, safeWhen + 0.28);
       gain.gain.setValueAtTime(0.001, safeWhen);
-      gain.gain.exponentialRampToValueAtTime(0.36, safeWhen + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.22, safeWhen + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.45);
       osc.connect(gain);
       gain.connect(dest);
@@ -526,7 +578,7 @@ function scheduleSfx(
       const snap = ctx.createBufferSource();
       snap.buffer = snapBuf;
       const snapGain = ctx.createGain();
-      snapGain.gain.setValueAtTime(0.22, safeWhen);
+      snapGain.gain.setValueAtTime(0.07, safeWhen);
       snapGain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.045);
       snap.connect(snapGain);
       snapGain.connect(dest);
@@ -551,7 +603,7 @@ function scheduleSfx(
       bp.Q.value = 2.2;
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.001, safeWhen);
-      g.gain.exponentialRampToValueAtTime(0.22, safeWhen + dur - 0.05);
+      g.gain.exponentialRampToValueAtTime(0.13, safeWhen + dur - 0.05);
       g.gain.exponentialRampToValueAtTime(0.001, safeWhen + dur);
       src.connect(bp);
       bp.connect(g);
@@ -567,7 +619,7 @@ function scheduleSfx(
       osc.frequency.setValueAtTime(440, safeWhen);
       osc.frequency.exponentialRampToValueAtTime(880, safeWhen + 0.065);
       gain.gain.setValueAtTime(0.001, safeWhen);
-      gain.gain.exponentialRampToValueAtTime(0.2, safeWhen + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.14, safeWhen + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.11);
       osc.connect(gain);
       gain.connect(dest);
@@ -584,7 +636,7 @@ function scheduleSfx(
         const t0 = safeWhen + idx * 0.045;
         osc.frequency.setValueAtTime(f, t0);
         gain.gain.setValueAtTime(0.001, t0);
-        gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
         osc.connect(gain);
         gain.connect(dest);
@@ -601,7 +653,7 @@ function scheduleSfx(
         osc.type = 'sine';
         osc.frequency.setValueAtTime(f, safeWhen);
         gain.gain.setValueAtTime(0.001, safeWhen);
-        gain.gain.exponentialRampToValueAtTime(0.13, safeWhen + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.075, safeWhen + 0.04);
         gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.58);
         osc.connect(gain);
         gain.connect(dest);
@@ -614,14 +666,14 @@ function scheduleSfx(
     case 'alert': {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sawtooth';
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(175, safeWhen);
       osc.frequency.exponentialRampToValueAtTime(88, safeWhen + 0.25);
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 580;
+      filter.frequency.value = 520;
       gain.gain.setValueAtTime(0.001, safeWhen);
-      gain.gain.exponentialRampToValueAtTime(0.18, safeWhen + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.1, safeWhen + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.3);
       osc.connect(filter);
       filter.connect(gain);
@@ -637,7 +689,7 @@ function scheduleSfx(
       osc.type = 'sine';
       osc.frequency.setValueAtTime(1040, safeWhen);
       osc.frequency.exponentialRampToValueAtTime(280, safeWhen + 0.045);
-      gain.gain.setValueAtTime(0.2, safeWhen);
+      gain.gain.setValueAtTime(0.12, safeWhen);
       gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.055);
       osc.connect(gain);
       gain.connect(dest);
@@ -652,7 +704,7 @@ function scheduleSfx(
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(1500, safeWhen);
       osc.frequency.exponentialRampToValueAtTime(620, safeWhen + 0.02);
-      gain.gain.setValueAtTime(0.1, safeWhen);
+      gain.gain.setValueAtTime(0.06, safeWhen);
       gain.gain.exponentialRampToValueAtTime(0.001, safeWhen + 0.028);
       osc.connect(gain);
       gain.connect(dest);
@@ -690,8 +742,8 @@ function scheduleBeatEvent(
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(cfg.padType === 'sawtooth' ? 680 : 1100, when);
       gain.gain.setValueAtTime(0.001, when);
-      gain.gain.linearRampToValueAtTime(cfg.padType === 'sawtooth' ? 0.022 : 0.036, when + 0.3);
-      gain.gain.setValueAtTime(0.03, when + padDur - 0.3);
+      gain.gain.linearRampToValueAtTime(cfg.padType === 'sawtooth' ? 0.02 : 0.032, when + 0.35);
+      gain.gain.setValueAtTime(0.026, when + padDur - 0.35);
       gain.gain.exponentialRampToValueAtTime(0.001, when + padDur);
       osc.connect(filter);
       filter.connect(gain);
@@ -707,7 +759,7 @@ function scheduleBeatEvent(
     osc.type = 'sine';
     osc.frequency.setValueAtTime(chord.bass, when);
     gain.gain.setValueAtTime(0.001, when);
-    gain.gain.exponentialRampToValueAtTime(0.13, when + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.11, when + 0.03);
     gain.gain.exponentialRampToValueAtTime(0.001, when + beatSec * 1.4);
     osc.connect(gain);
     gain.connect(dest);
@@ -729,7 +781,7 @@ function scheduleBeatEvent(
     osc.stop(when + 0.18);
   }
 
-  if (!isDownbeat) {
+  if (!isDownbeat && cfg.hatVol > 0.001) {
     const len = Math.floor(ctx.sampleRate * 0.032);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const ch = buf.getChannelData(0);
@@ -757,8 +809,8 @@ function scheduleBeatEvent(
     osc.type = mood === 'afro-groove' ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(arpFreq, when);
     gain.gain.setValueAtTime(0.001, when);
-    gain.gain.exponentialRampToValueAtTime(0.045, when + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, when + 0.24);
+    gain.gain.exponentialRampToValueAtTime(0.038, when + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + 0.26);
     osc.connect(gain);
     gain.connect(dest);
     osc.start(when);
@@ -779,6 +831,29 @@ function createReverbImpulse(ctx: BaseAudioContext, seconds = 1.6, decay = 3.2):
   return buffer;
 }
 
+/**
+ * Sécurité anti-écrêtage : si la crête du mix dépasse `ceiling` (0.88 ≈ -1,1 dBFS),
+ * on atténue uniformément tout le buffer pour la ramener sous ce plafond.
+ * Aucun échantillon ne peut ainsi atteindre ±1, et le true peak reste négatif.
+ */
+function finalizeAudioBuffer(buffer: AudioBuffer, ceiling = 0.88): AudioBuffer {
+  let peak = 0;
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < data.length; i++) {
+      const a = Math.abs(data[i]);
+      if (a > peak) peak = a;
+    }
+  }
+  if (peak <= ceiling || peak <= 0) return buffer;
+  const scale = ceiling / peak;
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < data.length; i++) data[i] *= scale;
+  }
+  return buffer;
+}
+
 function collectSceneSfxCues(
   slots: ComputedSceneSlot[],
   durationSec: number,
@@ -790,66 +865,54 @@ function collectSceneSfxCues(
     const dur = Math.max(1, slot.end - slot.start);
 
     if (pack === 'troiscoups' || pack === 'youtube-pack') {
-      // Fine-grained Troiscoups / YouTube Pack rhythm matching card transitions, typing bursts, pills & switches
+      // Partition feutrée « Maison HC » : une transition douce par entrée de scène,
+      // puis 3 à 5 accents discrets calés sur les temps forts du template.
+      // (Fini les rafales d'alert/type/pop et les whoosh empilés de l'ancienne version.)
       if (slot.start <= 0.02) {
-        cues.push({ time: 0.06, type: 'type' });
-        cues.push({ time: 0.18, type: 'type' });
-        cues.push({ time: 0.34, type: 'pop' });
-      } else if (slot.key === 'solution' || slot.key === 'cta') {
+        cues.push({ time: 0.22, type: 'reveal' });
+      } else if (slot.key === 'cta') {
         cues.push({ time: slot.start, type: 'impact' });
-        cues.push({ time: slot.start + 0.05, type: 'reveal' });
       } else {
         cues.push({ time: slot.start, type: 'whoosh' });
       }
 
       if (slot.key === 'hook') {
-        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' });
-        cues.push({ time: slot.start + dur * 0.46, type: 'alert' });
-        cues.push({ time: slot.start + dur * 0.54, type: 'alert' });
-        cues.push({ time: slot.start + dur * 0.66, type: 'whoosh' });
-        cues.push({ time: slot.start + dur * 0.78, type: 'click' });
-        cues.push({ time: slot.start + dur * 0.86, type: 'pop' });
+        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' }); // entrée de la carte
+        cues.push({ time: slot.start + dur * 0.64, type: 'click' }); // bascule du toggle
+        cues.push({ time: slot.start + dur * 0.84, type: 'chime' }); // étoile / validation
       } else if (slot.key === 'tension') {
-        cues.push({ time: slot.start + dur * 0.2, type: 'pop' });
-        cues.push({ time: slot.start + dur * 0.35, type: 'whoosh' });
-        cues.push({ time: slot.start + dur * 0.52, type: 'click' });
-        cues.push({ time: slot.start + dur * 0.58, type: 'chime' });
-        cues.push({ time: slot.start + dur * 0.68, type: 'impact' });
-        cues.push({ time: slot.start + dur * 0.84, type: 'pop' });
+        cues.push({ time: slot.start + dur * 0.2, type: 'pop' }); // carte audit
+        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' }); // sous-bloc comparatif
+        cues.push({ time: slot.start + dur * 0.6, type: 'chime' }); // pastille « chirurgicale »
+        cues.push({ time: slot.start + dur * 0.72, type: 'impact' }); // verdict / radar
       } else if (slot.key === 'solution') {
-        // Search bar rapid keystroke ticks
-        [0.05, 0.1, 0.15, 0.2, 0.25].forEach((frac) => {
-          cues.push({ time: slot.start + dur * frac, type: 'type' });
-        });
-        cues.push({ time: slot.start + dur * 0.3, type: 'whoosh' });
-        cues.push({ time: slot.start + dur * 0.44, type: 'riser' });
-        cues.push({ time: slot.start + dur * 0.56, type: 'whoosh' });
-        // 4 sequential switches turning ON
-        [0.62, 0.7, 0.78, 0.86].forEach((frac) => {
-          cues.push({ time: slot.start + dur * frac, type: 'click' });
-        });
+        // Recherche : 3 frappes feutrées seulement (au lieu de 5 clics métalliques).
+        cues.push({ time: slot.start + dur * 0.33, type: 'type' });
+        cues.push({ time: slot.start + dur * 0.38, type: 'type' });
+        cues.push({ time: slot.start + dur * 0.43, type: 'type' });
+        cues.push({ time: slot.start + dur * 0.47, type: 'riser' }); // montée vers la grille
+        cues.push({ time: slot.start + dur * 0.57, type: 'whoosh' });
+        cues.push({ time: slot.start + dur * 0.66, type: 'chime' }); // les 4 étapes s'allument
       } else if (slot.key === 'metrics') {
-        cues.push({ time: slot.start + dur * 0.14, type: 'click' });
-        cues.push({ time: slot.start + dur * 0.28, type: 'impact' });
-        cues.push({ time: slot.start + dur * 0.4, type: 'pop' });
-        cues.push({ time: slot.start + dur * 0.52, type: 'pop' });
-        cues.push({ time: slot.start + dur * 0.64, type: 'chime' });
+        cues.push({ time: slot.start + dur * 0.16, type: 'pop' });
+        cues.push({ time: slot.start + dur * 0.3, type: 'impact' }); // chiffres clés
+        cues.push({ time: slot.start + dur * 0.54, type: 'pop' });
+        cues.push({ time: slot.start + dur * 0.66, type: 'chime' });
       } else if (slot.key === 'pillars') {
         cues.push({ time: slot.start + dur * 0.16, type: 'pop' });
-        cues.push({ time: slot.start + dur * 0.34, type: 'whoosh' });
-        cues.push({ time: slot.start + dur * 0.46, type: 'pop' });
-        cues.push({ time: slot.start + dur * 0.6, type: 'pop' });
-        cues.push({ time: slot.start + dur * 0.74, type: 'chime' });
-      } else if (slot.key === 'team') {
-        cues.push({ time: slot.start + dur * 0.18, type: 'riser' });
-        cues.push({ time: slot.start + dur * 0.42, type: 'whoosh' });
+        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' }); // cartes offres
         cues.push({ time: slot.start + dur * 0.62, type: 'pop' });
+        cues.push({ time: slot.start + dur * 0.76, type: 'chime' });
+      } else if (slot.key === 'team') {
+        cues.push({ time: slot.start + dur * 0.2, type: 'riser' }); // barre de progression
+        cues.push({ time: slot.start + dur * 0.44, type: 'whoosh' });
+        cues.push({ time: slot.start + dur * 0.66, type: 'pop' });
         cues.push({ time: slot.start + dur * 0.82, type: 'chime' });
       } else if (slot.key === 'cta') {
-        cues.push({ time: slot.start + dur * 0.14, type: 'click' });
-        cues.push({ time: slot.start + dur * 0.38, type: 'impact' });
-        cues.push({ time: slot.start + dur * 0.42, type: 'reveal' });
-        cues.push({ time: slot.start + dur * 0.64, type: 'chime' });
+        cues.push({ time: slot.start + dur * 0.12, type: 'click' }); // pilule téléphone
+        cues.push({ time: slot.start + dur * 0.36, type: 'whoosh' }); // carte de visite
+        cues.push({ time: slot.start + dur * 0.43, type: 'reveal' }); // arrivée du lockup
+        cues.push({ time: slot.start + dur * 0.66, type: 'chime' });
       } else {
         cues.push({ time: slot.start + dur * 0.45, type: 'pop' });
       }
@@ -1227,20 +1290,20 @@ class MotionSoundEngine {
     if (buf) {
       const src = ctx.createBufferSource();
       src.buffer = buf;
-      src.connect(dest);
+      // Calibration par type pour homogénéiser les samples du pack (voir SFX_SAMPLE_CALIBRATION).
+      // Aucun empilement synthétique par-dessus : le sample suffit, sans double impact.
+      const isPackSample = !!resolvedUrl && PACK_SAMPLE_URLS.has(resolvedUrl);
+      const cal = ctx.createGain();
+      cal.gain.value = isPackSample ? SFX_SAMPLE_CALIBRATION[type] : 1;
+      src.connect(cal);
+      cal.connect(dest);
       src.start(safeWhen);
-      // Keep a touch of the designed sub layer under the real sample.
-      if (pack === 'troiscoups') {
-        const blend = ctx.createGain();
-        blend.gain.value = 0.32;
-        blend.connect(dest);
-        scheduleTroiscoupsSfx(ctx, blend, type, safeWhen);
-      }
       return;
     }
     if (resolvedUrl) {
       void this.preloadAudioUrl(resolvedUrl);
     }
+    // Repli synthétique (sample pas encore décodé en lecture live) : même niveau cible.
     scheduleSfx(ctx, dest, type, safeWhen, pack);
   }
 
@@ -1438,8 +1501,10 @@ class MotionSoundEngine {
     const totalSamples = Math.ceil(durationSec * sampleRate);
     const offline = new OfflineAudioContext(2, totalSamples, sampleRate);
 
+    const masterBase = 0.9;
     const master = offline.createGain();
-    master.gain.value = 0.95;
+    master.gain.setValueAtTime(0.001, 0);
+    master.gain.linearRampToValueAtTime(masterBase, 0.02);
 
     const musicBus = offline.createGain();
     const sfxBus = offline.createGain();
@@ -1450,26 +1515,32 @@ class MotionSoundEngine {
     sfxBus.gain.value = mix.sfxEnabled ? mix.sfxVolume : 0;
     voiceBus.gain.value = mix.voiceVolume;
 
+    // Colle douce (pas d'écrasement) : laisse respirer le piano et les SFX feutrés.
     const comp = offline.createDynamicsCompressor();
-    comp.threshold.value = -10;
-    comp.ratio.value = 3.5;
+    comp.threshold.value = -14;
+    comp.knee.value = 6;
+    comp.ratio.value = 2.5;
+    comp.attack.value = 0.012;
+    comp.release.value = 0.25;
 
+    // Limiteur de sécurité en sortie de chaîne (la crête finale est ensuite bornée par finalizeAudioBuffer).
     const limiter = offline.createDynamicsCompressor();
-    limiter.threshold.value = -2.5;
+    limiter.threshold.value = -4;
     limiter.knee.value = 0;
     limiter.ratio.value = 20;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.12;
+    limiter.attack.value = 0.0015;
+    limiter.release.value = 0.1;
 
-    // Loudness stage: the bus lands around -22 LUFS before this, which is too quiet
-    // for web playback. Lift after the glue compressor, then let the limiter catch peaks.
+    // Étage de loudness : le bus arrive autour de -22 LUFS, trop bas pour le web.
+    // Gain calibré au WAV mesuré (ffmpeg ebur128/volumedetect) : 1.9 donnait -14,1 LUFS /
+    // -1,3 dBFS ; 1.55 vise ≈ -16 LUFS avec crête ≈ -3 dBFS et true peak < 0 dBFS.
     const loudness = offline.createGain();
-    loudness.gain.value = 2.0; // ≈ +6 dB → ≈ -16 LUFS integrated, true peak below -0.5 dBTP
+    loudness.gain.value = 1.55;
 
     const reverb = offline.createConvolver();
     reverb.buffer = createReverbImpulse(offline);
     const reverbReturn = offline.createGain();
-    reverbReturn.gain.value = 0.13;
+    reverbReturn.gain.value = 0.1;
 
     musicBus.connect(master);
     sfxBus.connect(master);
@@ -1583,10 +1654,11 @@ class MotionSoundEngine {
       }
     }
 
-    master.gain.setValueAtTime(0.95, Math.max(0, durationSec - 0.8));
+    master.gain.setValueAtTime(masterBase, Math.max(0, durationSec - 0.8));
     master.gain.linearRampToValueAtTime(0.001, durationSec);
 
-    return offline.startRendering();
+    const rendered = await offline.startRendering();
+    return finalizeAudioBuffer(rendered, 0.88);
   }
 
   public async renderWavBlob(

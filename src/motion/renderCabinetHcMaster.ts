@@ -21,6 +21,11 @@ import { ComputedSceneSlot, StudioProject } from '@/src/types/studio';
 
 export type CabinetHcAssets = StudioAssets;
 
+/** Identité Cabinet HC : monogramme or + lockup blanc (fond sombre). */
+export const CABINET_HC_MONOGRAM_URL = '/brand/cabinet-hc-monogram.png';
+export const CABINET_HC_LOCKUP_WHITE_URL = '/brand/cabinet-hc-logo-blanc.png';
+export const CABINET_HC_BRAND_ASSET_URLS: string[] = [CABINET_HC_LOCKUP_WHITE_URL];
+
 function hexLuminance(hex: string): number {
   const c = hex.replace('#', '');
   if (c.length !== 6) return 0.1;
@@ -28,6 +33,28 @@ function hexLuminance(hex: string): number {
   const g = parseInt(c.slice(2, 4), 16) / 255;
   const b = parseInt(c.slice(4, 6), 16) / 255;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Assombrit une couleur hex (0..1) pour un accent lisible sur fond clair. */
+function darkenHex(hex: string, amount: number): string {
+  const c = (hex || '').replace('#', '');
+  if (c.length !== 6) return hex;
+  const k = 1 - clamp(amount, 0, 1);
+  const parts = [0, 2, 4].map((i) =>
+    Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)))
+  );
+  return `#${parts.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Convertit un hex en rgba() pour les voiles colorés (or, etc.). */
+function hexToRgba(hex: string, alpha: number): string {
+  const c = (hex || '').replace('#', '');
+  const full = c.length === 3 ? c.split('').map((ch) => ch + ch).join('') : c;
+  if (full.length !== 6) return `rgba(197, 160, 89, ${alpha})`;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 function roundRectPath(
@@ -52,7 +79,7 @@ function roundRectPath(
   ctx.closePath();
 }
 
-function drawRoseArcsBackdrop(
+function drawHcArcsBackdrop(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
@@ -63,11 +90,11 @@ function drawRoseArcsBackdrop(
 ): void {
   ctx.save();
 
-  // Deep graded obsidian instead of a flat fill.
+  // Deep graded encre nuit (bleu-noir) instead of a flat fill.
   const base = ctx.createLinearGradient(0, 0, 0, h);
-  base.addColorStop(0, '#1a1317');
+  base.addColorStop(0, '#131b2c');
   base.addColorStop(0.52, obsidian);
-  base.addColorStop(1, '#050405');
+  base.addColorStop(1, '#06080e');
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, w, h);
 
@@ -83,7 +110,7 @@ function drawRoseArcsBackdrop(
   ctx.fillStyle = key;
   ctx.fillRect(0, 0, w, h);
 
-  // Fine rose orbits with slow parallax drift.
+  // Fine gold orbits with slow parallax drift.
   const orbits = [
     { rx: 0.42, ry: 0.34, rot: -0.28, from: 0.12, to: 1.18, alpha: '2e', width: 1.5 },
     { rx: 0.56, ry: 0.44, rot: -0.42, from: 0.62, to: 1.62, alpha: '1f', width: 1.1 },
@@ -127,15 +154,16 @@ function drawFrostedGlassCard(
   borderColor?: string
 ): void {
   ctx.save();
-  ctx.shadowColor = dark ? 'rgba(0,0,0,0.62)' : 'rgba(11,9,10,0.14)';
+  ctx.shadowColor = dark ? 'rgba(0,0,0,0.62)' : 'rgba(11,15,23,0.16)';
   ctx.shadowBlur = dark ? 40 : 28;
   ctx.shadowOffsetY = 14;
 
   roundRectPath(ctx, x, y, w, h, r);
   if (dark) {
+    // Verre fumé bleu nuit (encre Cabinet HC), jamais rosé.
     const grad = ctx.createLinearGradient(x, y, x, y + h);
-    grad.addColorStop(0, 'rgba(30, 23, 27, 0.94)');
-    grad.addColorStop(1, 'rgba(13, 10, 12, 0.97)');
+    grad.addColorStop(0, 'rgba(22, 31, 46, 0.94)');
+    grad.addColorStop(1, 'rgba(10, 15, 24, 0.97)');
     ctx.fillStyle = grad;
   } else {
     ctx.fillStyle = '#ffffff';
@@ -146,7 +174,7 @@ function drawFrostedGlassCard(
 
   ctx.lineWidth = 1.6;
   ctx.strokeStyle =
-    borderColor ?? (dark ? 'rgba(240, 144, 188, 0.34)' : 'rgba(11, 9, 10, 0.1)');
+    borderColor ?? (dark ? 'rgba(197, 160, 89, 0.34)' : 'rgba(11, 15, 23, 0.1)');
   ctx.stroke();
   ctx.restore();
 }
@@ -162,9 +190,9 @@ function drawGlowingSphere(
   ctx.shadowColor = gold;
   ctx.shadowBlur = r * 1.25;
   const g = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.28, r * 0.08, cx, cy, r);
-  g.addColorStop(0, '#fff0f6');
+  g.addColorStop(0, '#fff6df');
   g.addColorStop(0.55, gold);
-  g.addColorStop(1, '#4a122d');
+  g.addColorStop(1, '#4a3410');
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -184,7 +212,7 @@ function drawToggleSwitch(
   const p = clamp(onProgress);
   ctx.save();
   roundRectPath(ctx, x, y, w, h, h / 2);
-  ctx.fillStyle = p > 0.5 ? activeColor : '#d9d0d4';
+  ctx.fillStyle = p > 0.5 ? activeColor : '#cfc9bc';
   if (p > 0.5) {
     ctx.shadowColor = activeColor;
     ctx.shadowBlur = 14 * p;
@@ -196,7 +224,7 @@ function drawToggleSwitch(
   const kx = lerp(x + h * 0.5, x + w - h * 0.5, p);
   ctx.beginPath();
   ctx.arc(kx, y + h / 2, knobR, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#fbfaf6';
   ctx.fill();
   ctx.restore();
 }
@@ -224,7 +252,7 @@ function drawUnderlineSweep(
 
   ctx.beginPath();
   ctx.arc(x + curW, y, 5.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff0f6';
+  ctx.fillStyle = '#fff6df';
   ctx.fill();
   ctx.restore();
 }
@@ -442,7 +470,7 @@ function drawHcPhoneMockup(
   ctx.shadowOffsetY = 16;
 
   roundRectPath(ctx, -phoneW / 2, -phoneH / 2, phoneW, phoneH, phoneW * 0.14);
-  ctx.fillStyle = '#f4eff1';
+  ctx.fillStyle = '#f1ede3';
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
@@ -457,14 +485,14 @@ function drawHcPhoneMockup(
   const scrY = -scrH / 2;
 
   roundRectPath(ctx, scrX, scrY, scrW, scrH, phoneW * 0.1);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#fdfcf8';
   ctx.fill();
   ctx.clip();
 
   ctx.save();
   ctx.translate(0, -scrollOffset);
 
-  // Noir header + rose accents inside phone
+  // Encre nuit header + or accents inside phone (identité Cabinet HC)
   ctx.fillStyle = obsidian;
   ctx.fillRect(scrX, scrY, scrW, scrH * 0.25);
 
@@ -497,9 +525,9 @@ function drawHcPhoneMockup(
     const gx = scrX + 14 + col * (cellW + gap);
     const gy = cardsY + row * (cellH + gap);
     roundRectPath(ctx, gx, gy, cellW, cellH, 10);
-    ctx.fillStyle = '#fcf9fa';
+    ctx.fillStyle = '#faf7f0';
     ctx.fill();
-    ctx.strokeStyle = '#eadfe4';
+    ctx.strokeStyle = '#e3dccb';
     ctx.lineWidth = 1;
     ctx.stroke();
 
@@ -508,7 +536,7 @@ function drawHcPhoneMockup(
     ctx.fillText(m.value, gx + 8, gy + cellH * 0.42, cellW - 14);
 
     ctx.font = `600 ${Math.round(phoneW * 0.036)}px ${bodyFont}`;
-    ctx.fillStyle = '#b23a72';
+    ctx.fillStyle = '#7a5a18';
     ctx.fillText(m.label, gx + 8, gy + cellH * 0.74, cellW - 14);
   });
 
@@ -520,12 +548,12 @@ function drawHcPhoneMockup(
     ['Marché & Concurrence', 'Image & Relation Client', 'Stratégie Chirurgicale'].forEach((lbl, idx) => {
       const py = baseOff + idx * (scrH * 0.13);
       roundRectPath(ctx, scrX + 14, py, scrW - 28, scrH * 0.11, 10);
-      ctx.fillStyle = idx === 0 ? '#fbe2ee' : '#fcf9fa';
+      ctx.fillStyle = idx === 0 ? '#f6eed8' : '#faf7f0';
       ctx.fill();
-      ctx.strokeStyle = idx === 0 ? gold : '#eadfe4';
+      ctx.strokeStyle = idx === 0 ? gold : '#e3dccb';
       ctx.stroke();
       ctx.font = `700 ${Math.round(phoneW * 0.044)}px ${bodyFont}`;
-      ctx.fillStyle = '#171316';
+      ctx.fillStyle = '#0b0f17';
       ctx.fillText(lbl, scrX + 24, py + scrH * 0.06, scrW - 44);
     });
   }
@@ -533,15 +561,15 @@ function drawHcPhoneMockup(
   ctx.restore();
 
   roundRectPath(ctx, -phoneW * 0.16, scrY + 10, phoneW * 0.32, 12, 6);
-  ctx.fillStyle = '#09090b';
+  ctx.fillStyle = '#0b0f17';
   ctx.fill();
 
   ctx.beginPath();
   ctx.arc(scrX + scrW - 24, scrY + scrH - 24, 15, 0, Math.PI * 2);
-  ctx.fillStyle = '#f090bc';
+  ctx.fillStyle = gold;
   ctx.fill();
   ctx.font = `800 12px ${bodyFont}`;
-  ctx.fillStyle = '#171316';
+  ctx.fillStyle = '#0b0f17';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('✓', scrX + scrW - 24, scrY + scrH - 23);
@@ -571,12 +599,15 @@ export function renderCabinetHcMasterFrame(
   const dur = Math.max(1, activeSlot.end - activeSlot.start);
   const p = clamp(localT / dur, 0, 1);
 
+  // Identité Cabinet HC par défaut : encre nuit #0b0f17, or #c5a059, or vif #e2c044, ivoire #f6f4ef.
   const obsidian =
-    hexLuminance(project.bgColor) > 0.45 ? '#0b090a' : project.bgColor || '#0b090a';
-  const gold = project.accentColor || '#f090bc';
-  const brightGold = project.secondaryColor || '#fbc7df';
-  const iceWhite = project.surfaceColor || '#f7f4f5';
+    hexLuminance(project.bgColor) > 0.45 ? '#0b0f17' : project.bgColor || '#0b0f17';
+  const gold = project.accentColor || '#c5a059';
+  const brightGold = project.secondaryColor || '#e2c044';
+  const iceWhite = project.surfaceColor || '#f6f4ef';
   const customInk = project.textColor;
+  // Variante bronze/or foncé du même accent, lisible sur les fonds ivoire.
+  const accentOnLight = darkenHex(gold, 0.4);
 
   const isPortrait = h > w;
   const isSquare = Math.abs(w - h) < 20;
@@ -602,7 +633,7 @@ export function renderCabinetHcMasterFrame(
   // SCENE 1 (hook): Brève Présentation Cabinet HC (Fusion Troiscoups Glass/Bento + Agence Pixels)
   // =========================================================================
   if (activeSlot.key === 'hook') {
-    drawRoseArcsBackdrop(ctx, w, h, time, obsidian, gold, brightGold);
+    drawHcArcsBackdrop(ctx, w, h, time, obsidian, gold, brightGold);
     drawBackgroundMediaLayer(ctx, w, h, time, project, activeSlot, assets);
     ctx.globalAlpha = sceneAlpha;
 
@@ -712,7 +743,7 @@ export function renderCabinetHcMasterFrame(
           ctx.scale(pop, pop);
           drawFrostedGlassCard(ctx, -chipW / 2, -chipH / 2, chipW, chipH, 27, true);
           ctx.font = `600 ${Math.round(18 * fs)}px ${bodyFont}`;
-          ctx.fillStyle = '#fcf9fa';
+          ctx.fillStyle = '#f6f4ef';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(lbl, 0, 1, chipW - 24);
@@ -754,7 +785,7 @@ export function renderCabinetHcMasterFrame(
         ctx.textBaseline = 'middle';
         ctx.fillText('Data Science', tx0 + colW / 2, ty0 + topH * 0.4, colW - 18);
         ctx.font = `600 ${Math.round(13 * fs)}px ${bodyFont}`;
-        ctx.fillStyle = '#eadfe4';
+        ctx.fillStyle = '#d9d2c8';
         ctx.fillText('Simple & Lisible', tx0 + colW / 2, ty0 + topH * 0.62, colW - 18);
 
         // Tile 2: Logo HC & Glowing Orbe
@@ -806,36 +837,20 @@ export function renderCabinetHcMasterFrame(
   // =========================================================================
   else if (activeSlot.key === 'tension') {
     if (p < 0.35) {
-      // Agence Chart Crisp Ice-White Split + Rose 4-point Star
+      // Agence Chart Crisp Ivory Split + Gold 4-point Star.
+      // Colonnes strictement séparées : constat à gauche (0.075w → 0.475w max),
+      // carte audit à droite (0.55w → 0.94w). La carte est peinte AVANT le texte :
+      // le titre ne peut jamais être recouvert, même sur un texte personnalisé long.
       ctx.fillStyle = iceWhite;
       ctx.fillRect(0, 0, w, h);
       drawBackgroundMediaLayer(ctx, w, h, time, project, activeSlot, assets);
       ctx.globalAlpha = sceneAlpha;
       const sP = progress(p, 0, 0.35);
 
-      const leftX = isPortrait ? w / 2 : w * 0.28;
-      const leftY = isPortrait ? h * 0.3 : h * 0.44;
-      withElementTransform(ctx, w, h, project, uid, 'tension-headline', leftX, leftY, () => {
-        drawKineticWords(
-          ctx,
-          project.tensionHeadline,
-          leftX,
-          leftY,
-          isPortrait ? w * 0.84 : w * 0.42,
-          Math.round(38 * fs),
-          displayFont,
-          customInk || obsidian,
-          '#b23a72',
-          time,
-          activeSlot.start + 0.06,
-          isPortrait ? 'center' : 'left'
-        );
-      });
-
-      const rightX = isPortrait ? w / 2 : w * 0.73;
+      const rightX = isPortrait ? w / 2 : w * 0.745;
       const rightY = isPortrait ? h * 0.68 : h * 0.5;
-      const boxW = isPortrait ? w * 0.8 : w * 0.42;
-      const boxH = isPortrait ? h * 0.36 : h * 0.68;
+      const boxW = isPortrait ? w * 0.8 : w * 0.39;
+      const boxH = isPortrait ? h * 0.36 : h * 0.64;
 
       withElementTransform(ctx, w, h, project, uid, 'hc-tension-card', rightX, rightY, () => {
         ctx.save();
@@ -846,27 +861,53 @@ export function renderCabinetHcMasterFrame(
           drawImageCover(ctx, img1, -boxW / 2 + 12, -boxH / 2 + 12, boxW - 24, boxH - 24, 18, false);
         } else {
           ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
           ctx.font = `700 ${Math.round(13 * fs)}px "JetBrains Mono", monospace`;
           ctx.fillStyle = brightGold;
-          ctx.fillText('VOS DONNÉES TERRAIN', 0, -boxH * 0.28);
+          ctx.fillText('VOS DONNÉES TERRAIN', 0, -boxH * 0.26);
 
           ['MARCHÉ & CONCURRENCE', 'CLIENTS & IMAGE', 'SIGNAUX WAVE / OM'].forEach((item, idx) => {
-            const ry = -boxH * 0.08 + idx * 54;
-            roundRectPath(ctx, -boxW * 0.38, ry - 20, boxW * 0.76, 40, 12);
+            const ry = -boxH * 0.07 + idx * (boxH * 0.13);
+            roundRectPath(ctx, -boxW * 0.38, ry - 22, boxW * 0.76, 44, 13);
             ctx.fillStyle = 'rgba(255,255,255,0.06)';
             ctx.fill();
             ctx.font = `600 ${Math.round(15 * fs)}px ${bodyFont}`;
-            ctx.fillStyle = '#eadfe4';
-            ctx.fillText(item, 0, ry + 1);
+            ctx.fillStyle = '#e6dfd0';
+            ctx.fillText(item, 0, ry + 1, boxW * 0.7);
           });
         }
         ctx.restore();
       });
 
-      // Signature rotating Agence Chart 4-point rose star
-      withElementTransform(ctx, w, h, project, uid, 'hc-tension-star', w * 0.51, h * 0.84, () => {
+      // Signature rotating Agence Chart 4-point gold star (dans la gouttière, sous la carte)
+      const starX = w * 0.512;
+      const starY = isPortrait ? h * 0.92 : h * 0.86;
+      withElementTransform(ctx, w, h, project, uid, 'hc-tension-star', starX, starY, () => {
         const starP = easeOutBack(progress(sP, 0.15, 0.55));
-        drawFourPointStar(ctx, w * 0.51, h * 0.84, 52 * fs * starP, 18 * fs * starP, time * 0.9, gold);
+        drawFourPointStar(ctx, starX, starY, 46 * fs * starP, 16 * fs * starP, time * 0.9, gold);
+      });
+
+      const leftX = isPortrait ? w / 2 : w * 0.075;
+      const leftY = isPortrait ? h * 0.3 : h * 0.43;
+      withElementTransform(ctx, w, h, project, uid, 'tension-headline', leftX, leftY, () => {
+        ctx.save();
+        // Largeur bornée par la gouttière libre avant la carte (jamais sous le verre).
+        const maxW = isPortrait ? w * 0.84 : Math.min(w * 0.4, rightX - boxW / 2 - leftX - w * 0.03);
+        drawKineticWords(
+          ctx,
+          project.tensionHeadline,
+          leftX,
+          leftY,
+          maxW,
+          Math.round(40 * fs),
+          displayFont,
+          customInk || obsidian,
+          accentOnLight,
+          time,
+          activeSlot.start + 0.06,
+          isPortrait ? 'center' : 'left'
+        );
+        ctx.restore();
       });
     } else if (p < 0.68) {
       // Troiscoups Compare Card + Morphing Pill "Suppositions -> Vérité Mathématique"
@@ -909,16 +950,16 @@ export function renderCabinetHcMasterFrame(
         ctx.translate(pillX, pillY);
         roundRectPath(ctx, -pw / 2, -ph / 2, pw, ph, ph / 2);
         ctx.fillStyle = isTruth ? obsidian : '#ffffff';
-        ctx.shadowColor = isTruth ? `${gold}88` : 'rgba(11,9,10,0.14)';
+        ctx.shadowColor = isTruth ? `${gold}88` : 'rgba(11,15,23,0.14)';
         ctx.shadowBlur = 24;
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.lineWidth = 2;
-        ctx.strokeStyle = isTruth ? gold : '#d9d0d4';
+        ctx.strokeStyle = isTruth ? gold : '#cfc9bc';
         ctx.stroke();
 
         ctx.font = `800 ${Math.round(23 * fs)}px ${displayFont}`;
-        ctx.fillStyle = isTruth ? brightGold : '#171316';
+        ctx.fillStyle = isTruth ? brightGold : '#0b0f17';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, 0, 2, pw - 36);
@@ -962,7 +1003,7 @@ export function renderCabinetHcMasterFrame(
       withElementTransform(ctx, w, h, project, uid, 'tension-verdict', w / 2, h * 0.47, () => {
         ctx.save();
         roundRectPath(ctx, w / 2 - 115, h * 0.1 - 16, 230, 32, 16);
-        ctx.fillStyle = 'rgba(240, 144, 188, 0.16)';
+        ctx.fillStyle = hexToRgba(gold, 0.18);
         ctx.fill();
         ctx.font = `700 12px "JetBrains Mono", monospace`;
         ctx.fillStyle = brightGold;
@@ -1032,14 +1073,14 @@ export function renderCabinetHcMasterFrame(
           Math.round(46 * fs),
           displayFont,
           customInk || obsidian,
-          '#b23a72',
+          accentOnLight,
           time,
           activeSlot.start + 0.08
         );
       });
     } else if (p < 0.56) {
       // Troiscoups Speed Bézier Curve: Semaines Manuelles vs Quelques heures
-      drawRoseArcsBackdrop(ctx, w, h, time, obsidian, gold, brightGold);
+      drawHcArcsBackdrop(ctx, w, h, time, obsidian, gold, brightGold);
       drawBackgroundMediaLayer(ctx, w, h, time, project, activeSlot, assets);
       ctx.globalAlpha = sceneAlpha;
       const spP = progress(p, 0.3, 0.56);
@@ -1114,7 +1155,7 @@ export function renderCabinetHcMasterFrame(
         drawFrostedGlassCard(ctx, w / 2 - panelW / 2, h * 0.5 - panelH / 2, panelW, panelH, 30, false, `${gold}aa`);
         ctx.textAlign = 'center';
         ctx.font = `700 ${Math.round(13 * fs)}px "JetBrains Mono", monospace`;
-        ctx.fillStyle = '#b23a72';
+        ctx.fillStyle = accentOnLight;
         ctx.fillText('MÉTHODE HYBRIDE EN 4 ÉTAPES', w / 2, h * 0.5 - panelH / 2 + 28);
 
         rowLabels.forEach((lbl, idx) => {
@@ -1176,7 +1217,7 @@ export function renderCabinetHcMasterFrame(
       });
     } else {
       // Split: Troiscoups Dark Glass Bento Cards (left) + Agence Chart 3D iPhone Mockup (right)
-      drawRoseArcsBackdrop(ctx, w, h, time, obsidian, gold, brightGold);
+      drawHcArcsBackdrop(ctx, w, h, time, obsidian, gold, brightGold);
       drawBackgroundMediaLayer(ctx, w, h, time, project, activeSlot, assets);
       ctx.globalAlpha = sceneAlpha;
       const mP = progress(p, 0.28, 1);
@@ -1249,7 +1290,7 @@ export function renderCabinetHcMasterFrame(
   else if (activeSlot.key === 'pillars') {
     if (p < 0.34) {
       // Dark Studio 3D MacBook & Phone Preview ("Offres 360° Clés en Main")
-      drawRoseArcsBackdrop(ctx, w, h, time, obsidian, gold, brightGold);
+      drawHcArcsBackdrop(ctx, w, h, time, obsidian, gold, brightGold);
       drawBackgroundMediaLayer(ctx, w, h, time, project, activeSlot, assets);
       ctx.globalAlpha = sceneAlpha;
       const p1 = progress(p, 0, 0.34);
@@ -1319,7 +1360,7 @@ export function renderCabinetHcMasterFrame(
       withElementTransform(ctx, w, h, project, uid, 'pillars-headline', listX, h * 0.17, () => {
         ctx.save();
         ctx.font = `800 ${Math.round(27 * fs)}px ${bodyFont}`;
-        ctx.fillStyle = '#b23a72';
+        ctx.fillStyle = accentOnLight;
         ctx.textAlign = isPortrait ? 'center' : 'left';
         const headX = isPortrait ? listX : listX - 210;
         const headW = isPortrait ? w * 0.86 : w - headX - w * 0.045;
@@ -1361,7 +1402,7 @@ export function renderCabinetHcMasterFrame(
           ctx.fillText(pl.title, cardX + 78, py - 12, cardW - 98);
 
           ctx.font = `500 ${Math.round(14 * fs)}px ${bodyFont}`;
-          ctx.fillStyle = '#6a5e64';
+          ctx.fillStyle = '#6b7180';
           ctx.fillText(pl.subtitle, cardX + 78, py + 18, cardW - 98);
           ctx.restore();
         });
@@ -1374,7 +1415,7 @@ export function renderCabinetHcMasterFrame(
   // =========================================================================
   else if (activeSlot.key === 'team') {
     if (p < 0.42) {
-      // Full-screen noir & rose kinetic statement
+      // Full-screen encre nuit & or kinetic statement
       ctx.fillStyle = obsidian;
       ctx.fillRect(0, 0, w, h);
       drawBackgroundMediaLayer(ctx, w, h, time, project, activeSlot, assets);
@@ -1424,13 +1465,13 @@ export function renderCabinetHcMasterFrame(
         ctx.fillText(`${pct}%`, w / 2, barY - 68);
 
         roundRectPath(ctx, w / 2 - barW / 2, barY - 14, barW, 28, 14);
-        ctx.fillStyle = '#eadfe4';
+        ctx.fillStyle = '#e3dccb';
         ctx.fill();
 
         const fw = Math.max(28, (barW * pct) / 100);
         roundRectPath(ctx, w / 2 - barW / 2, barY - 14, fw, 28, 14);
         const grad = ctx.createLinearGradient(w / 2 - barW / 2, 0, w / 2 + barW / 2, 0);
-        grad.addColorStop(0, '#b23a72');
+        grad.addColorStop(0, accentOnLight);
         grad.addColorStop(1, brightGold);
         ctx.fillStyle = grad;
         ctx.shadowColor = gold;
@@ -1438,7 +1479,7 @@ export function renderCabinetHcMasterFrame(
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        drawGlowingSphere(ctx, w / 2 - barW / 2 + fw, barY, 15, '#fff0f6');
+        drawGlowingSphere(ctx, w / 2 - barW / 2 + fw, barY, 15, '#fff6df');
         ctx.restore();
       });
 
@@ -1452,7 +1493,7 @@ export function renderCabinetHcMasterFrame(
           const ph = 112;
           drawFrostedGlassCard(ctx, px - pw / 2, py - ph / 2, pw, ph, 22, false, gold);
 
-          // Geometric rose badge (no human portraits)
+          // Geometric gold/ink badge (no human portraits)
           roundRectPath(ctx, px - pw / 2 + 16, py - 24, 48, 48, 14);
           ctx.fillStyle = obsidian;
           ctx.fill();
@@ -1468,11 +1509,11 @@ export function renderCabinetHcMasterFrame(
           ctx.fillText(offerCard.name, px - pw / 2 + 78, py - 22, pw - 96);
 
           ctx.font = `700 12px "JetBrains Mono", monospace`;
-          ctx.fillStyle = '#b23a72';
+          ctx.fillStyle = accentOnLight;
           ctx.fillText(offerCard.role, px - pw / 2 + 78, py + 1, pw - 96);
 
           ctx.font = `500 12px ${bodyFont}`;
-          ctx.fillStyle = '#6a5e64';
+          ctx.fillStyle = '#6b7180';
           ctx.fillText(offerCard.quote, px - pw / 2 + 78, py + 24, pw - 96);
           ctx.restore();
         });
@@ -1481,7 +1522,7 @@ export function renderCabinetHcMasterFrame(
   }
 
   // =========================================================================
-  // SCENE 7 (cta): Clôture Prestige Carte de Visite Cabinet HC (Troiscoups Pill + Rose/Noir)
+  // SCENE 7 (cta): Clôture Prestige Carte de Visite Cabinet HC (Troiscoups Pill + Encre/Or)
   // =========================================================================
   else {
     if (p < 0.38) {
@@ -1517,7 +1558,7 @@ export function renderCabinetHcMasterFrame(
         ctx.fillStyle = obsidian;
         ctx.fillText(project.contactEmail, -pillW / 2 + 68, -6, pillW - 134);
         ctx.font = `600 12px "JetBrains Mono", monospace`;
-        ctx.fillStyle = '#b23a72';
+        ctx.fillStyle = accentOnLight;
         ctx.fillText(project.contactPhone, -pillW / 2 + 68, 14, pillW - 134);
 
         ctx.beginPath();
@@ -1549,26 +1590,26 @@ export function renderCabinetHcMasterFrame(
           ctx.fillStyle = brightGold;
           ctx.fillText(project.companyName, 0, 56);
           ctx.font = `600 11px "JetBrains Mono", monospace`;
-          ctx.fillStyle = '#eadfe4';
+          ctx.fillStyle = '#d9d2c8';
           ctx.fillText(project.contactWebsite || 'Dakar · Sénégal', 0, 80);
         }
         ctx.restore();
       });
     } else {
-      // Full midnight noir & rose finale echoing Carte_Visite_Cabinet_HC
+      // Full midnight encre nuit & or finale echoing Carte_Visite_Cabinet_HC
       ctx.fillStyle = obsidian;
       ctx.fillRect(0, 0, w, h);
       drawBackgroundMediaLayer(ctx, w, h, time, project, activeSlot, assets);
       ctx.globalAlpha = sceneAlpha;
       const finP = progress(p, 0.38, 1);
 
-      const glow = ctx.createRadialGradient(w / 2, h * 0.44, 24, w / 2, h * 0.44, Math.max(w, h) * 0.56);
+      const glow = ctx.createRadialGradient(w / 2, h * 0.4, 24, w / 2, h * 0.4, Math.max(w, h) * 0.56);
       glow.addColorStop(0, `${gold}33`);
       glow.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
 
-      // Rose business-card border frame
+      // Gold business-card border frame
       const pad = Math.min(w, h) * 0.045;
       ctx.save();
       ctx.strokeStyle = `${gold}88`;
@@ -1577,12 +1618,31 @@ export function renderCabinetHcMasterFrame(
       ctx.stroke();
       ctx.restore();
 
-      withElementTransform(ctx, w, h, project, uid, 'cta-logo', w / 2, h * 0.24, () => {
+      withElementTransform(ctx, w, h, project, uid, 'cta-logo', w / 2, h * 0.235, () => {
         ctx.save();
         const lPop = easeOutBack(progress(finP, 0, 0.35));
-        ctx.translate(w / 2, h * 0.24);
+        ctx.translate(w / 2, h * 0.235);
         ctx.scale(lPop, lPop);
-        drawBrandLogoBadge(ctx, 0, 0, Math.round(108 * fs), project, assets.logoImg, obsidian, gold, displayFont);
+        // Lockup officiel blanc + or du Cabinet HC tant que le logo par défaut est utilisé.
+        const usesDefaultHcLogo =
+          !project.logoUrl || project.logoUrl === CABINET_HC_MONOGRAM_URL;
+        const lockup = usesDefaultHcLogo
+          ? assets.extraImages?.[CABINET_HC_LOCKUP_WHITE_URL] ?? null
+          : null;
+        if (lockup && lockup.complete && lockup.naturalWidth > 0) {
+          const lh = Math.min(isPortrait ? h * 0.18 : h * 0.27, 300 * fs);
+          const lw = lh * (lockup.naturalWidth / Math.max(1, lockup.naturalHeight));
+          ctx.drawImage(lockup, -lw / 2, -lh / 2, lw, lh);
+        } else {
+          drawBrandLogoBadge(ctx, 0, 0, Math.round(108 * fs), project, assets.logoImg, obsidian, gold, displayFont);
+          if (usesDefaultHcLogo) {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `800 ${Math.round(22 * fs)}px ${displayFont}`;
+            ctx.fillStyle = brightGold;
+            ctx.fillText(project.companyName, 0, 84 * fs, w * 0.72);
+          }
+        }
         ctx.restore();
       });
 
@@ -1622,7 +1682,7 @@ export function renderCabinetHcMasterFrame(
       withElementTransform(ctx, w, h, project, uid, 'cta-phone', w / 2, h * 0.79, () => {
         ctx.save();
         ctx.font = `700 ${Math.round(15 * fs)}px "JetBrains Mono", monospace`;
-        ctx.fillStyle = '#eadfe4';
+        ctx.fillStyle = '#d9d2c8';
         ctx.textAlign = 'center';
         ctx.fillText(
           `${project.contactPhone}  ·  ${project.contactEmail}`,

@@ -44,6 +44,14 @@ Limites de ce jalon (reste du chantier « vrai moteur motion », 3-4 semaines) :
 - Three.js alourdit le bundle JS d'environ 0,7 Mo brut (chunk unique, pas encore de chargement paresseux du panneau 3D) ;
 - les blobs orphelins IndexedDB ne sont toujours pas purgés automatiquement.
 
+## Film Cabinet HC (preset maître `preset-cabinet-hc-master`)
+
+- **Identité visuelle** : encre nuit `#0b0f17`, or `#c5a059`, or vif `#e2c044`, ivoire `#f6f4ef` (accent lisible sur ivoire : bronze `#7a5a18`). La vidéo Cabinet HC n'utilise plus le rose (le rose `#f090bc` reste uniquement le thème de l'interface du studio, non concerné).
+- **Logos officiels** : `public/brand/cabinet-hc-monogram.png` (monogramme or, `logoUrl` du preset) et `public/brand/cabinet-hc-logo-blanc.png` (lockup blanc & or avec signature, affiché en clôture CTA). Les deux fichiers sont chargés dans l'aperçu (`StudioCanvasPreview.tsx`) et dans l'export (`studioExporter.ts`) via `CABINET_HC_BRAND_ASSET_URLS`.
+- **Scène tension (6,4–12,9 s)** : le constat occupe la colonne gauche (0,075–0,475 de la largeur) et la carte verre « Vos données terrain » la colonne droite (centre 0,745, largeur 0,39, hauteur 0,64), dessinée avant le texte : plus aucun recouvrement des écritures. En 9:16, les deux blocs s'empilent.
+- **Bande sonore** : SFX du pack `troiscoups` calibrés par type (cible ≈ -12 dBFS de crête) sans mélange synthétique, partition automatique feutrée (whoosh doux, clics boisés, carillon célesta, sub discret) ; musique `prestige-piano` adoucie (pad, arpège et basses en retrait, charleston coupé) ; master avec fondu d'entrée/sortie, compresseur doux, limiteur et étage de loudness réglé à `1.55` (mesuré : -15,9 LUFS, crête -2,0 dBFS, true peak -2,0 dBFS, 0 écrêtage).
+- **Script voix off** : les 7 répliques (Accroche, Tension, Solution, Chiffres clés, Offres, Contrats, Appel à l'action) sont pré-remplies dans `audioMix.voiceScripts` (persona `garcon-charon`, ton `grave`, `duckMusicOnVoice: true`, `voiceVolume: 1.2`). Pour synchroniser un enregistrement fourni : l'importer comme voix off (ou clip par scène) dans l'onglet Audio / Voix & Micro, calé sur les bornes de scènes 0–6,4 s · 6,4–12,9 s · 12,9–19,9 s · 19,9–26,0 s · 26,0–32,1 s · 32,1–38,3 s · 38,3–45,0 s.
+
 ## Voix off Gemini (optionnelle)
 
 Copier `.env.example` vers `.env` puis renseigner :

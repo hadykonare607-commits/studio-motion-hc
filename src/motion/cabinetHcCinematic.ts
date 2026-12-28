@@ -202,7 +202,7 @@ function drawSeam(
   ctx.fillStyle = glow;
   ctx.fillRect(x - w * 0.1, 0, w * 0.2, h);
 
-  ctx.fillStyle = `rgba(255,232,245,${(0.95 * strength).toFixed(3)})`;
+  ctx.fillStyle = `rgba(255,244,222,${(0.95 * strength).toFixed(3)})`;
   ctx.fillRect(x - 1.4, 0, 2.8, h);
   ctx.fillStyle = withAlpha(accent, 0.55 * strength);
   ctx.fillRect(x + 3, 0, 1.2, h);
@@ -227,7 +227,7 @@ function compositeTransition(
     const q = easeOutExpo(raw);
     drawLayer(ctx, prev, w, h, 0, 0, 1, 1);
     drawLayer(ctx, curr, w, h, 0, 0, 1 + 0.012 * (1 - q), q);
-    // Slow rose sheen travelling across the cut.
+    // Slow gold sheen travelling across the cut.
     const sheenX = lerp(-w * 0.25, w * 1.15, easeInOutCubic(raw));
     const sheen = ctx.createLinearGradient(sheenX - w * 0.16, 0, sheenX + w * 0.16, 0);
     const strength = Math.sin(Math.PI * raw) * 0.12;
@@ -264,7 +264,7 @@ function compositeTransition(
 
     const core = ctx.createLinearGradient(edge - 10, 0, edge + 10, 0);
     core.addColorStop(0, 'rgba(255,255,255,0)');
-    core.addColorStop(0.5, 'rgba(255,244,250,0.95)');
+    core.addColorStop(0.5, 'rgba(255,248,232,0.95)');
     core.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = core;
     ctx.fillRect(edge - 10, 0, 20, h);
@@ -293,7 +293,7 @@ function compositeTransition(
     ctx.save();
     ctx.fillStyle = trail;
     ctx.fillRect(edge - w * 0.16, 0, w * 0.16, h);
-    ctx.fillStyle = 'rgba(255,244,250,0.85)';
+    ctx.fillStyle = 'rgba(255,248,232,0.85)';
     ctx.fillRect(edge - 1.2, 0, 2.4, h);
     ctx.restore();
     return;
@@ -315,7 +315,7 @@ function compositeTransition(
     ctx.save();
     ctx.fillStyle = glow;
     ctx.fillRect(0, seamY - h * 0.06, w, h * 0.12);
-    ctx.fillStyle = `rgba(255,236,246,${(0.85 * speed).toFixed(3)})`;
+    ctx.fillStyle = `rgba(255,240,214,${(0.85 * speed).toFixed(3)})`;
     ctx.fillRect(0, seamY - 1.2, w, 2.4);
     ctx.restore();
     return;
@@ -331,7 +331,7 @@ function compositeTransition(
     drawLayer(ctx, curr, w, h, 0, 0, 1.09 - 0.09 * q, q);
     if (flash > 0.01) {
       ctx.save();
-      ctx.fillStyle = `rgba(255,214,235,${(flash * 0.5).toFixed(3)})`;
+      ctx.fillStyle = `rgba(255,222,160,${(flash * 0.4).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
@@ -355,7 +355,7 @@ function compositeTransition(
   ctx.restore();
   if (radius > 2) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,236,247,0.9)';
+    ctx.strokeStyle = 'rgba(255,244,222,0.9)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -439,20 +439,23 @@ function drawCaption(
 
   const scrim = ctx.createLinearGradient(0, h * 0.6, 0, h);
   if (light) {
-    scrim.addColorStop(0, 'rgba(247,244,245,0)');
-    scrim.addColorStop(0.58, 'rgba(247,244,245,0.3)');
-    scrim.addColorStop(1, 'rgba(247,244,245,0.6)');
+    // Ivoire atelier #f6f4ef
+    scrim.addColorStop(0, 'rgba(246,244,239,0)');
+    scrim.addColorStop(0.58, 'rgba(246,244,239,0.32)');
+    scrim.addColorStop(1, 'rgba(246,244,239,0.66)');
   } else {
-    scrim.addColorStop(0, 'rgba(8,6,8,0)');
-    scrim.addColorStop(0.58, 'rgba(8,6,8,0.34)');
-    scrim.addColorStop(1, 'rgba(8,6,8,0.66)');
+    // Encre nuit #080c14
+    scrim.addColorStop(0, 'rgba(8,12,20,0)');
+    scrim.addColorStop(0.58, 'rgba(8,12,20,0.36)');
+    scrim.addColorStop(1, 'rgba(8,12,20,0.68)');
   }
   ctx.save();
   ctx.fillStyle = scrim;
   ctx.fillRect(0, h * 0.6, w, h * 0.4);
 
-  const ink = light ? 'rgba(20,15,18,0.94)' : 'rgba(255,255,255,0.97)';
-  const accentInk = light ? '#b23a72' : withAlpha(accent, 0.92);
+  const ink = light ? 'rgba(11,15,23,0.94)' : 'rgba(255,255,255,0.97)';
+  // Bronze foncé lisible sur ivoire (dérivé de l'or), or sur fond sombre.
+  const accentInk = light ? '#7a5a18' : withAlpha(accent, 0.92);
   const ruleTop = labelY - 11;
   const ruleBottom = lastLineY + lh * 0.42;
 
@@ -490,7 +493,7 @@ function drawProgress(
   const barY = h - Math.max(2, h * 0.004);
   const barH = Math.max(2, h * 0.004);
   ctx.save();
-  ctx.fillStyle = light ? 'rgba(11,9,10,0.1)' : 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = light ? 'rgba(11,15,23,0.1)' : 'rgba(255,255,255,0.12)';
   ctx.fillRect(0, barY, w, barH);
 
   const done = clamp(time / Math.max(0.001, total), 0, 1);
@@ -498,7 +501,7 @@ function drawProgress(
   ctx.fillRect(0, barY, w * done, barH);
 
   if (done > 0.002 && done < 0.998) {
-    ctx.fillStyle = light ? '#b23a72' : '#ffe3f0';
+    ctx.fillStyle = light ? '#7a5a18' : '#ffe9b8';
     ctx.beginPath();
     ctx.arc(w * done, barY + barH / 2, barH * 1.6, 0, Math.PI * 2);
     ctx.fill();
@@ -521,7 +524,7 @@ export function renderCabinetHcCinematicFrame(
   const dur = Math.max(0.001, activeSlot.end - activeSlot.start);
   const p = sceneFraction(activeSlot, time);
   const light = isLightFrame(activeSlot, time);
-  const accent = project.accentColor || '#f090bc';
+  const accent = project.accentColor || '#c5a059';
   const body = getBodyFont(project.fontPairing);
   const total = Math.max(1, slots[slots.length - 1]?.end ?? 1);
 
@@ -549,8 +552,8 @@ export function renderCabinetHcCinematicFrame(
     const prevTime = Math.max(prevSlot.start, prevSlot.end - 0.001);
     const pair = getLayerPair(ctx, w, h);
     const backdrop = isLightFrame(activeSlot, time)
-      ? project.surfaceColor || '#f7f4f5'
-      : project.bgColor || '#0b090a';
+      ? project.surfaceColor || '#f6f4ef'
+      : project.bgColor || '#0b0f17';
 
     paintSceneLayer(pair.prev, w, h, prevTime, project, slots, assets);
     paintSceneLayer(pair.curr, w, h, time, project, slots, assets);
@@ -571,8 +574,8 @@ export function renderCabinetHcCinematicFrame(
     const prevTime = Math.max(activeSlot.start, boundaryTime - 0.001);
     const pair = getLayerPair(ctx, w, h);
     const backdrop = isLightFrame(activeSlot, time)
-      ? project.surfaceColor || '#f7f4f5'
-      : project.bgColor || '#0b090a';
+      ? project.surfaceColor || '#f6f4ef'
+      : project.bgColor || '#0b0f17';
 
     paintSceneLayer(pair.prev, w, h, prevTime, project, slots, assets);
     paintSceneLayer(pair.curr, w, h, time, project, slots, assets);
