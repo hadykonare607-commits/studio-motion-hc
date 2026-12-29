@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDimensionsForRatio } from '@/src/data/presets';
 import { DJIDA_BOUTIQUE_ALL_ASSET_URLS } from '@/src/motion/renderDjidaBoutiqueMaster';
 import { CABINET_HC_BRAND_ASSET_URLS } from '@/src/motion/renderCabinetHcMaster';
+import { CABINET_HC_EDITORIAL_ASSET_URLS } from '@/src/motion/cabinetHcEditorial';
 import { renderStudioFrame, StudioAssets } from '@/src/motion/renderStudioFrame';
 import {
   compositeMotion3DCanvas,
@@ -99,6 +100,9 @@ export function StudioCanvasPreview({
     }
     if (project.styleId === 'cabinet-hc') {
       CABINET_HC_BRAND_ASSET_URLS.forEach((url) => set.add(url));
+    }
+    if (project.styleId === 'cabinet-hc-light') {
+      CABINET_HC_EDITORIAL_ASSET_URLS.forEach((url) => set.add(url));
     }
     return Array.from(set);
   }, [

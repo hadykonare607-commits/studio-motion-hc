@@ -399,6 +399,7 @@ export function StudioSidebar({
               'djida-store',
               'renaitre-association',
               'cabinet-hc',
+              'cabinet-hc-light',
               'agence-showcase',
               'troiscoups-ui',
             ] as VideoStyleId[]
@@ -822,6 +823,7 @@ export function StudioSidebar({
                     s.id !== 'djida-store' &&
                     s.id !== 'renaitre-association' &&
                     s.id !== 'cabinet-hc' &&
+                    s.id !== 'cabinet-hc-light' &&
                     s.id !== 'agence-showcase' &&
                     s.id !== 'troiscoups-ui'
                 ).map((st) => {

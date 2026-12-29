@@ -140,6 +140,7 @@ export default function App() {
       'djida-store': getDefaultPresetForStyle('djida-store'),
       'renaitre-association': getDefaultPresetForStyle('renaitre-association'),
       'cabinet-hc': getDefaultPresetForStyle('cabinet-hc'),
+      'cabinet-hc-light': getDefaultPresetForStyle('cabinet-hc-light'),
       'agence-showcase': getDefaultPresetForStyle('agence-showcase'),
       'troiscoups-ui': getDefaultPresetForStyle('troiscoups-ui'),
     };

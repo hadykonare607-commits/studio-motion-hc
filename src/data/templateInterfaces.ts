@@ -572,6 +572,127 @@ export const TEMPLATE_INTERFACE_SPECS: Record<VideoStyleId, TemplateInterfaceSpe
       },
     },
   },
+  'cabinet-hc-light': {
+    styleId: 'cabinet-hc-light',
+    workspaceTitle: 'Cabinet HC · Éditorial Ivoire',
+    workspaceBadge: 'FILM 45 S · 7 ACTES',
+    subtitle:
+      'Film éditorial papier ivoire inspiré de la présentation Cabinet HC : Playfair Display, filets d’or, méthode en 4 temps, index des 6 offres, outils propriétaires et carte de visite ivoire → encre nuit.',
+    isFullVideoClone: true,
+    identityLabels: {
+      companyName: 'Nom du Cabinet (wordmark « Cabinet » + « HC » or)',
+      slogan: 'Promesse centrale (« La décision, prouvée par les données. »)',
+    },
+    colorLabels: {
+      bg: 'Papier Ivoire (Fond clair)',
+      accent: 'Or Cabinet HC (Filets & libellés)',
+      secondary: 'Or Vif (Accents cinétiques)',
+      surface: 'Encre Nuit (Carte finale sombre)',
+    },
+    palettes: [
+      {
+        name: 'Cabinet HC · Éditorial Ivoire',
+        bgColor: '#f7f5ef',
+        accentColor: '#c5a059',
+        secondaryColor: '#e2c044',
+        surfaceColor: '#0b0f17',
+      },
+      {
+        name: 'Ivoire Pur & Or Discret',
+        bgColor: '#fbfaf6',
+        accentColor: '#b08a2e',
+        secondaryColor: '#d4af37',
+        surfaceColor: '#10141c',
+      },
+      {
+        name: 'Papier Chaud & Bronze',
+        bgColor: '#f4efe4',
+        accentColor: '#a17b27',
+        secondaryColor: '#d9a441',
+        surfaceColor: '#0d1015',
+      },
+      {
+        name: 'Blanc Galerie & Or Royal',
+        bgColor: '#f8f8f5',
+        accentColor: '#c9a227',
+        secondaryColor: '#e8c547',
+        surfaceColor: '#0a0d12',
+      },
+    ],
+    mediaSlots: {
+      sectionTitle: 'Monogrammes officiels & visuels · Éditorial Ivoire',
+      logoLabel: 'Logo de secours (les monogrammes encre & ivoire sont intégrés)',
+      photo1Label: 'Visuel libre 1',
+      photo1Hint: 'Non utilisé par défaut dans le film éditorial',
+      photo2Label: 'Visuel libre 2',
+      photo2Hint: 'Non utilisé par défaut dans le film éditorial',
+      mockupTitle: 'Écrans 3D (facultatifs, non utilisés par le film éditorial) :',
+      mockupLabels: ['Écran 1', 'Écran 2', 'Écran 3'],
+    },
+    scenes: {
+      hook: {
+        title: 'Acte 1 · Les données sont partout',
+        hint: 'Nuage de chiffres et sinusoïde qui s’alignent en filet d’or, puis les deux titres (le second en italique).',
+        fields: {
+          hookTag: { label: 'Badge (non affiché dans ce style)', placeholder: 'CABINET HC · CONSEIL & DATA' },
+          hookClock: { label: 'Horloge (non affichée dans ce style)', placeholder: '00:45' },
+          hookHeadline: { label: 'Titre 1 — romain', placeholder: 'Les données sont partout.' },
+          hookSubline: { label: 'Titre 2 — italique', placeholder: 'La décision, elle, se cherche.' },
+        },
+      },
+      tension: {
+        title: 'Acte 2 · La décision se cherche',
+        hint: 'L’italique monte en tête d’affiche, l’axe gradué cherche la bonne lecture puis se verrouille sur le verdict.',
+        fields: {
+          tensionHeadline: { label: 'Titre italique (partagé avec l’acte 1)', placeholder: 'La décision, elle, se cherche.' },
+          tensionQuoteBad: { label: 'Comparatif (non affiché dans ce style)', placeholder: 'Données éparses → Décision lisible' },
+          tensionVerdict: { label: 'Verdict (2 lignes max)', placeholder: 'Sans lecture claire, chaque choix devient un pari.' },
+        },
+      },
+      solution: {
+        title: 'Acte 3 · Monogramme & promesse',
+        hint: 'Monogramme encre & or, label lettré « CABINET HC · CONSEIL & DATA », promesse Playfair soulignée d’un filet d’or animé.',
+        fields: {
+          solutionKicker: { label: 'Label or (mono)', placeholder: 'CABINET HC · CONSEIL & DATA' },
+          solutionHeadline: { label: 'Promesse centrale', placeholder: 'La décision, prouvée par les données.' },
+          solutionSubline: { label: 'Mention libre sous le filet (optionnel)', placeholder: 'Ex. Conseil & Data · Dakar' },
+        },
+      },
+      metrics: {
+        title: 'Acte 4 · Méthode en 4 temps',
+        hint: 'Ligne d’or à quatre nœuds : Diagnostiquer, Prioriser, Décider, Piloter — glyphes de barres, puis phrase de clôture.',
+        fields: {
+          contactWebsite: { label: 'Site web (non affiché dans ce style)', placeholder: '' },
+          metricsHeadline: { label: 'Surtitre optionnel au-dessus des barres', placeholder: 'Notre méthode' },
+        },
+      },
+      pillars: {
+        title: 'Acte 5 · Index des 6 offres',
+        hint: 'Colonne éditoriale à gauche (OFFRE 0X / 06, titre, filet or, sous-titre italique) et index des offres à droite, une offre toutes les 2,1 s.',
+        fields: {
+          pillarsHeadline: { label: 'Titre (non affiché dans ce style)', placeholder: 'Six offres, une même exigence.' },
+        },
+      },
+      team: {
+        title: 'Acte 6 · Outils propriétaires',
+        hint: '« Une méthode. Des outils propriétaires. » Deux filets d’or, barres animées (HC Analytics Engine) et radar (HC Radar).',
+        fields: {
+          teamHeadline: { label: 'Titre de l’acte', placeholder: 'Une méthode. Des outils propriétaires.' },
+        },
+      },
+      cta: {
+        title: 'Acte 7 · Carte de visite ivoire → nuit',
+        hint: 'Cadre or tracé, monogramme, wordmark « Cabinet HC », promesse, invitation italique or, ville et contacts ; fondu au milieu vers la carte encre nuit « GROUPE HC ».',
+        fields: {
+          slogan: { label: 'Promesse sur la carte ivoire', placeholder: 'La décision, prouvée par les données.' },
+          ctaButtonText: { label: 'Invitation (italique or)', placeholder: 'Parlons de votre prochaine décision.' },
+          contactPhone: { label: 'Téléphones', placeholder: '78 102 32 65 / 78 543 11 51' },
+          contactEmail: { label: 'Email', placeholder: 'cabinetch4@gmail.com' },
+          contactWebsite: { label: 'Site web (optionnel)', placeholder: 'www.cabinet-hc.com' },
+        },
+      },
+    },
+  },
   'agence-showcase': {
     styleId: 'agence-showcase',
     workspaceTitle: 'Agence Chart · Vidéo 100%',

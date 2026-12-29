@@ -6,6 +6,7 @@ import {
   VoicePlacementInfo,
   VoiceToneId,
 } from '@/src/types/studio';
+import { resolveEditorialFilm } from '@/src/motion/cabinetHcEditorial';
 
 export const DEFAULT_VOICE_STYLE_PROMPT = '';
 
@@ -220,6 +221,55 @@ export function buildDefaultLineForSlot(project: StudioProject, slot: ComputedSc
         return `${cleanSentence(project.teamHeadline)}`;
       case 'cta':
         return `À vous qui souffrez, à vous qui vivez l’enfer au quotidien : n’ayez plus peur, vous n’êtes plus seuls. À Këru Soutura, vous êtes les bienvenus, en toute confidentialité. Appelez-nous au 75 776 73 41 ou au 78 404 41 77.`;
+      default:
+        return '';
+    }
+  }
+
+  if (project.styleId === 'cabinet-hc-light') {
+    const film = resolveEditorialFilm(project);
+    if (isShort) {
+      switch (slot.key) {
+        case 'hook':
+          return `${cleanSentence(project.hookHeadline)} ${cleanSentence(project.tensionHeadline)}`;
+        case 'tension':
+          return cleanSentence(project.tensionVerdict);
+        case 'solution':
+          return cleanSentence(project.slogan);
+        case 'metrics':
+          return `${film.steps.map((s) => cleanSentence(s.title)).join(' ')} Des décisions claires, un plan exécutable.`;
+        case 'pillars':
+          return `${film.offers.map((o) => o.title).join(', ')}.`;
+        case 'team':
+          return `${cleanSentence(project.teamHeadline)} ${film.tools.map((t) => t.name).join(' et ')}.`;
+        case 'cta':
+          return `${cleanSentence(project.ctaButtonText)} ${cleanSentence(film.endTagline)}`;
+        default:
+          return '';
+      }
+    }
+
+    switch (slot.key) {
+      case 'hook':
+        return `${cleanSentence(project.hookHeadline)} ${cleanSentence(project.tensionHeadline)}`;
+      case 'tension':
+        return `${cleanSentence(project.tensionHeadline)} ${cleanSentence(project.tensionVerdict)}`;
+      case 'solution':
+        return `${project.companyName}. ${cleanSentence(project.slogan)}`;
+      case 'metrics':
+        return `${film.steps
+          .map((s) => `${cleanSentence(s.title)} ${cleanSentence(s.caption)}`)
+          .join(' ')} ${cleanSentence(film.closingLine)}`;
+      case 'pillars':
+        return `${film.offers
+          .map((o) => `${o.title}, ${cleanSentence(o.subtitle)}`)
+          .join(' ; ')}.`;
+      case 'team':
+        return `${cleanSentence(project.teamHeadline)} ${film.tools
+          .map((t) => `${t.name}, ${cleanSentence(t.caption)}`)
+          .join(' ; ')}.`;
+      case 'cta':
+        return `${cleanSentence(film.endTagline)} ${cleanSentence(project.ctaButtonText)}. ${film.city}.`;
       default:
         return '';
     }

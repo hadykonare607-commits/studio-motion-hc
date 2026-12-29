@@ -3,6 +3,7 @@ export type VideoStyleId =
   | 'djida-store'
   | 'renaitre-association'
   | 'cabinet-hc'
+  | 'cabinet-hc-light'
   | 'kinetic-saas'
   | 'agence-showcase'
   | 'troiscoups-ui'
@@ -396,6 +397,38 @@ export interface StudioProject {
   elementTransforms?: Record<string, Record<string, ElementTransform>>;
   /** Moteur Motion 3D (WebGL) : plans image/vidéo/texte, caméra et keyframes. */
   motionScene?: Motion3DScene;
+  /** Film éditorial Cabinet HC (Ivoire & Or) : contenu des actes méthode, offres et outils. */
+  filmLight?: FilmLightConfig;
+}
+
+export interface FilmLightStep {
+  title: string;
+  caption: string;
+}
+
+export interface FilmLightOffer {
+  title: string;
+  subtitle: string;
+}
+
+export interface FilmLightTool {
+  name: string;
+  caption: string;
+}
+
+/** Contenu du template « Cabinet HC · Éditorial Ivoire » (tous les champs sont optionnels). */
+export interface FilmLightConfig {
+  headerTag?: string;
+  endTag?: string;
+  /** Ville affichée sur la carte de visite (défaut « DAKAR, SÉNÉGAL »). */
+  city?: string;
+  /** Phrase de clôture de l'acte méthode (défaut « Des décisions claires. Un plan exécutable. »). */
+  closingLine?: string;
+  /** Signature italique de la carte sombre finale (défaut « Du diagnostic à l'influence. »). */
+  endTagline?: string;
+  steps?: FilmLightStep[];
+  offers?: FilmLightOffer[];
+  tools?: FilmLightTool[];
 }
 
 export interface ComputedSceneSlot {

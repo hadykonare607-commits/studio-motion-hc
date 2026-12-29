@@ -20,12 +20,14 @@ const RAW_SOURCES = import.meta.glob(
     '/src/main.tsx',
     '/src/types/studio.ts',
     '/src/motion/easing.ts',
+    '/src/motion/cinematic.ts',
     '/src/motion/canvasPrimitives.ts',
     '/src/motion/templates/*.ts',
     '/src/motion/renderDjidaBoutiqueMaster.ts',
     '/src/motion/renderDjidaStoreMaster.ts',
     '/src/motion/renderRenaitreMaster.ts',
     '/src/motion/renderCabinetHcMaster.ts',
+    '/src/motion/cabinetHcEditorial.ts',
     '/src/motion/renderAgenceShowcase.ts',
     '/src/motion/renderTroiscoupsTemplate.ts',
     '/src/motion/renderOverlaysAndEffects.ts',
@@ -71,6 +73,13 @@ export const TEMPLATE_DESCRIPTORS: Record<VideoStyleId, TemplateSourceDescriptor
     sourcePath: '/src/motion/renderCabinetHcMaster.ts',
     exportFilename: 'renderCabinetHcMaster.ts',
     renderFunctionName: 'renderCabinetHcMasterFrame',
+    usesCanvasPrimitives: true,
+  },
+  'cabinet-hc-light': {
+    styleId: 'cabinet-hc-light',
+    sourcePath: '/src/motion/cabinetHcEditorial.ts',
+    exportFilename: 'cabinetHcEditorial.ts',
+    renderFunctionName: 'renderCabinetHcEditorialCinematicFrame',
     usesCanvasPrimitives: true,
   },
   'kinetic-saas': {
@@ -202,6 +211,23 @@ function buildStandalonePresetsFile(project: StudioProject, styleId: VideoStyleI
     },
   };
 
+  // Le film « Cabinet HC · Éditorial Ivoire » garde ses durées d’actes (5,6 / 4,2 / 4,0 / 6,6 / 12,6 / 4,8 / 7,2 s).
+  const lightWeightsCode =
+    styleId === 'cabinet-hc-light'
+      ? `  const lightWeights: Record<keyof StudioProject['visibleScenes'], number> = {
+    hook: 5.6 / 45,
+    tension: 4.2 / 45,
+    solution: 4.0 / 45,
+    metrics: 6.6 / 45,
+    pillars: 12.6 / 45,
+    team: 4.8 / 45,
+    cta: 7.2 / 45,
+  };
+  (Object.keys(lightWeights) as (keyof StudioProject['visibleScenes'])[]).forEach((k) => {
+    builtins[k] = { ...builtins[k], weight: lightWeights[k] };
+  });`
+      : '';
+
   return `import {
   AspectRatioId,
   AudioMixConfig,
@@ -277,7 +303,7 @@ export function computeTimeline(project: StudioProject): {
           },
     cta: { title: 'Appel à l’Action', weight: 1.05, caption: \`\${project.ctaHeadline} \${project.contactPhone || project.contactEmail}\` },
   };
-
+${lightWeightsCode}
   const list: {
     uid: string;
     key: ComputedSceneSlot['key'];
@@ -579,6 +605,7 @@ export async function exportIsolatedTemplateZip(
     '/src/main.tsx',
     '/src/types/studio.ts',
     '/src/motion/easing.ts',
+    '/src/motion/cinematic.ts',
     '/src/motion/canvasPrimitives.ts',
     '/src/motion/renderOverlaysAndEffects.ts',
     '/src/audio/soundEngine.ts',

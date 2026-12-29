@@ -14,6 +14,7 @@ import {
   VideoEffectsConfig,
   VideoStyleId,
 } from '@/src/types/studio';
+import { resolveEditorialFilm } from '@/src/motion/cabinetHcEditorial';
 
 export const DEFAULT_AUDIO_MIX: AudioMixConfig = {
   musicSource: 'preset',
@@ -98,6 +99,15 @@ export const VIDEO_STYLES: VideoStyleMeta[] = [
     description:
       'Présentation brève du Cabinet HC et offre complète combinant tous vos templates envoyés (sans mention d’équipe). Identité Cabinet HC : encre nuit, ivoire et or.',
     defaultFont: 'modern-sans',
+    defaultAudio: 'prestige-piano',
+  },
+  {
+    id: 'cabinet-hc-light',
+    name: 'Cabinet HC · Éditorial Ivoire',
+    tag: 'Papier Ivoire & Or · Film 45 s en 7 actes',
+    description:
+      'Film éditorial clair inspiré du film de présentation Cabinet HC : Playfair Display, filets d’or, méthode en 4 temps, index des 6 offres, outils propriétaires et carte de visite ivoire → nuit.',
+    defaultFont: 'luxury-serif',
     defaultAudio: 'prestige-piano',
   },
   {
@@ -548,6 +558,141 @@ export const CLIENT_PRESETS: StudioProject[] = [
           'Un pilotage sous contrat de performance, d’un à trois mois. Une exécution ancrée sur le terrain.',
         'builtin:cta':
           'Cabinet HC. Du diagnostic à l’influence. Planifions votre diagnostic. Appelez-nous au 78 102 32 65.',
+      },
+    },
+  },
+  {
+    id: 'preset-cabinet-hc-light',
+    projectName: 'Cabinet HC · Éditorial Ivoire (45 s)',
+    styleId: 'cabinet-hc-light',
+    aspectRatio: '16:9',
+    audioMood: 'prestige-piano',
+    fontPairing: 'luxury-serif',
+    durationSec: 45,
+    companyName: 'Cabinet HC',
+    sector: 'Conseil & Data · Diagnostic, stratégie et pilotage',
+    slogan: 'La décision, prouvée par les données.',
+    logoUrl: '/brand/cabinet-hc-monogram.png',
+    bgColor: '#f7f5ef',
+    accentColor: '#c5a059',
+    secondaryColor: '#e2c044',
+    surfaceColor: '#0b0f17',
+    mockupImages: [null, null, null],
+    hookTag: 'CABINET HC · CONSEIL & DATA',
+    hookHeadline: 'Les données sont partout.',
+    hookSubline: '',
+    hookClock: '00:45',
+    tensionHeadline: 'La décision, elle, se cherche.',
+    tensionQuoteBad: 'Données éparses → Décision lisible',
+    tensionVerdict: 'Sans lecture claire, chaque choix devient un pari.',
+    solutionKicker: 'CABINET HC · CONSEIL & DATA',
+    solutionHeadline: 'La décision, prouvée par les données.',
+    solutionSubline: '',
+    metricsHeadline: '',
+    metrics: [
+      { value: '01', label: 'Diagnostiquer — Vos chiffres & signaux' },
+      { value: '02', label: 'Prioriser — Votre marché & enjeux' },
+      { value: '03', label: 'Décider — Arbitrage & maîtrise des risques' },
+    ],
+    pillarsHeadline: 'Six offres, une même exigence.',
+    pillars: [
+      {
+        title: 'Diagnostic Flash',
+        subtitle: 'pour y voir clair',
+      },
+      {
+        title: 'Lancement 360',
+        subtitle: 'pour sécuriser une entrée',
+      },
+      {
+        title: 'Performance',
+        subtitle: 'pour piloter chaque mois',
+      },
+    ],
+    teamHeadline: 'Une méthode. Des outils propriétaires.',
+    team: [
+      {
+        name: 'HC Analytics Engine',
+        role: 'analyse et décision',
+        quote: '',
+        photoUrl: null,
+      },
+      {
+        name: 'HC Radar',
+        role: 'veille et réputation',
+        quote: '',
+        photoUrl: null,
+      },
+    ],
+    ctaHeadline: 'Parlons de votre prochaine décision.',
+    ctaButtonText: 'Parlons de votre prochaine décision.',
+    contactEmail: 'cabinetch4@gmail.com',
+    contactPhone: '78 102 32 65 / 78 543 11 51',
+    contactWebsite: '',
+    visibleScenes: {
+      hook: true,
+      tension: true,
+      solution: true,
+      metrics: true,
+      pillars: true,
+      team: true,
+      cta: true,
+    },
+    filmLight: {
+      headerTag: 'CABINET HC · Conseil & Data',
+      endTag: 'GROUPE HC',
+      city: 'DAKAR, SÉNÉGAL',
+      closingLine: 'Des décisions claires. Un plan exécutable.',
+      endTagline: "Du diagnostic à l'influence.",
+      steps: [
+        { title: 'Diagnostiquer.', caption: 'Vos chiffres & signaux' },
+        { title: 'Prioriser.', caption: 'Votre marché & enjeux' },
+        { title: 'Décider.', caption: 'Arbitrage & maîtrise des risques' },
+        { title: 'Piloter.', caption: 'Plan exécutable par vos équipes' },
+      ],
+      offers: [
+        { title: 'Diagnostic Flash', subtitle: 'pour y voir clair' },
+        { title: 'Lancement 360', subtitle: 'pour sécuriser une entrée' },
+        { title: 'Performance', subtitle: 'pour piloter chaque mois' },
+        { title: 'Cellule de crise', subtitle: 'pour réagir vite' },
+        { title: 'Observatoire / étude', subtitle: 'pour lire votre marché' },
+        { title: 'Conseil de board', subtitle: 'pour prendre du recul' },
+      ],
+      tools: [
+        { name: 'HC Analytics Engine', caption: 'analyse et décision' },
+        { name: 'HC Radar', caption: 'veille et réputation' },
+      ],
+    },
+    audioMix: {
+      ...DEFAULT_AUDIO_MIX,
+      musicSource: 'preset',
+      musicVolume: 0.8,
+      sfxEnabled: true,
+      sfxVolume: 0.72,
+      sfxPack: 'troiscoups',
+      useAutoSfx: true,
+      voiceVolume: 1.2,
+      duckMusicOnVoice: true,
+      voicePersona: 'garcon-charon',
+      voiceTone: 'grave',
+      voiceStylePrompt:
+        'Voix masculine grave et posée, débit lent, ton cabinet de conseil premium ; pauses marquées, aucune emphase publicitaire.',
+      // Script voix off Éditorial Ivoire (7 actes) : prêt pour l’enregistrement.
+      voiceScripts: {
+        'builtin:hook':
+          'Les données sont partout. La décision, elle, se cherche.',
+        'builtin:tension':
+          'Sans lecture claire, chaque choix devient un pari.',
+        'builtin:solution':
+          'Cabinet HC. La décision, prouvée par les données.',
+        'builtin:metrics':
+          'Diagnostiquer. Prioriser. Décider. Piloter. Des décisions claires, un plan exécutable.',
+        'builtin:pillars':
+          'Six offres : diagnostic flash, lancement 360, performance, cellule de crise, observatoire, conseil de board.',
+        'builtin:team':
+          'Deux outils propriétaires : HC Analytics Engine pour l’analyse et la décision, HC Radar pour la veille et la réputation.',
+        'builtin:cta':
+          'Parlons de votre prochaine décision. Cabinet HC, Dakar, Sénégal. Du diagnostic à l’influence.',
       },
     },
   },
@@ -1066,10 +1211,84 @@ export function getNormalizedSequence(project: StudioProject): string[] {
   return Array.from(set).filter((id) => validBuiltins.has(id) || validExtras.has(id));
 }
 
+/**
+ * Poids intrinsèques du film « Cabinet HC · Éditorial Ivoire » (durée 45 s) :
+ * hook 5,6 s · tension 4,2 s · solution 4,0 s · méthode 6,6 s · offres 12,6 s ·
+ * outils 4,8 s · carte de visite 7,2 s. La somme vaut exactement 45 s.
+ */
+export const CABINET_HC_LIGHT_SCENE_WEIGHTS: Record<BuiltinSceneKey, number> = {
+  hook: 5.6 / 45,
+  tension: 4.2 / 45,
+  solution: 4.0 / 45,
+  metrics: 6.6 / 45,
+  pillars: 12.6 / 45,
+  team: 4.8 / 45,
+  cta: 7.2 / 45,
+};
+
+function getCabinetHcLightSceneMeta(
+  project: StudioProject,
+  key: BuiltinSceneKey
+): { title: string; weight: number; caption: string } {
+  const film = resolveEditorialFilm(project);
+  const weight = CABINET_HC_LIGHT_SCENE_WEIGHTS[key];
+  switch (key) {
+    case 'hook':
+      return {
+        title: 'Ouverture · Les données sont partout',
+        weight,
+        caption: `${project.hookHeadline} ${project.tensionHeadline}`.trim(),
+      };
+    case 'tension':
+      return {
+        title: 'Tension · La décision se cherche',
+        weight,
+        caption: `${project.tensionHeadline} ${project.tensionVerdict}`.trim(),
+      };
+    case 'solution':
+      return {
+        title: 'Révélation · La promesse',
+        weight,
+        caption: `${project.solutionKicker} — ${project.slogan}`.trim(),
+      };
+    case 'metrics':
+      return {
+        title: 'Méthode · 4 temps',
+        weight,
+        caption: film.steps
+          .map((s) => `${s.title.trim().replace(/[.…]+$/, '')} : ${s.caption.trim().replace(/[.…]+$/, '')}.`)
+          .join(' '),
+      };
+    case 'pillars':
+      return {
+        title: 'Offres · Index des 6 offres',
+        weight,
+        caption: film.offers.map((o) => o.title).join(', '),
+      };
+    case 'team':
+      return {
+        title: 'Outils propriétaires',
+        weight,
+        caption: `${project.teamHeadline} ${film.tools
+          .map((t) => `${t.name}, ${t.caption}`)
+          .join(' ; ')}`.trim(),
+      };
+    case 'cta':
+      return {
+        title: 'Carte de visite & clôture',
+        weight,
+        caption: `${project.slogan} ${project.ctaButtonText}`.trim(),
+      };
+  }
+}
+
 function getBuiltinSceneMeta(
   project: StudioProject,
   key: BuiltinSceneKey
 ): { title: string; weight: number; caption: string } {
+  if (project.styleId === 'cabinet-hc-light') {
+    return getCabinetHcLightSceneMeta(project, key);
+  }
   const isBoutique = project.styleId === 'djida-boutique';
   switch (key) {
     case 'hook':
@@ -1274,11 +1493,13 @@ export function computeTimeline(project: StudioProject): {
       if (!project.visibleScenes[key]) continue;
       const meta = getBuiltinSceneMeta(project, key);
       const customW = project.builtinWeights?.[key];
+      // Les poids personnalisés sont bornés (0,25) pour qu’une scène ne disparaisse pas ;
+      // les poids intrinsèques du style (ex. Éditorial Ivoire < 0,25) restent intacts.
       active.push({
         uid,
         key,
         title: meta.title,
-        weight: Math.max(0.25, customW ?? meta.weight),
+        weight: customW !== undefined ? Math.max(0.25, customW) : meta.weight,
         caption: meta.caption,
       });
     } else {

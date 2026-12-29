@@ -15,6 +15,7 @@ import {
   getNormalizedSequence,
 } from '@/src/data/presets';
 import { getTemplateInterfaceSpec } from '@/src/data/templateInterfaces';
+import { resolveEditorialFilm } from '@/src/motion/cabinetHcEditorial';
 import {
   BuiltinSceneKey,
   CanvasOverlayItem,
@@ -80,6 +81,33 @@ export function ScenesTabPanel({
   const templateSpec = getTemplateInterfaceSpec(project.styleId);
   const sequence = getNormalizedSequence(project);
   const extraMap = new Map((project.extraScenes ?? []).map((e) => [e.uid, e]));
+
+  // Film éditorial « Cabinet HC · Éditorial Ivoire » : les actes méthode, offres et outils
+  // sont stockés dans project.filmLight (valeurs par défaut résolues ici pour l’édition).
+  const isEditorialLight = project.styleId === 'cabinet-hc-light';
+  const editorial = isEditorialLight ? resolveEditorialFilm(project) : null;
+  const lightInput = 'w-full px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-white';
+  const updateFilmLight = (patch: Partial<NonNullable<StudioProject['filmLight']>>) => {
+    onChange((prev) => ({ ...prev, filmLight: { ...(prev.filmLight ?? {}), ...patch } }));
+  };
+  const updateEditorialStep = (idx: number, field: 'title' | 'caption', value: string) => {
+    if (!editorial) return;
+    updateFilmLight({
+      steps: editorial.steps.map((s, i) => (i === idx ? { ...s, [field]: value } : { ...s })),
+    });
+  };
+  const updateEditorialOffer = (idx: number, field: 'title' | 'subtitle', value: string) => {
+    if (!editorial) return;
+    updateFilmLight({
+      offers: editorial.offers.map((o, i) => (i === idx ? { ...o, [field]: value } : { ...o })),
+    });
+  };
+  const updateEditorialTool = (idx: number, field: 'name' | 'caption', value: string) => {
+    if (!editorial) return;
+    updateFilmLight({
+      tools: editorial.tools.map((t, i) => (i === idx ? { ...t, [field]: value } : { ...t })),
+    });
+  };
 
   const findStartByUid = (uid: string): number => {
     return slots.find((s) => s.uid === uid)?.start ?? 0;
@@ -367,7 +395,36 @@ export function ScenesTabPanel({
               )}
               <p className="text-[11px] text-zinc-400 leading-snug">{sceneMeta.hint}</p>
 
-              {key === 'hook' && (
+              {key === 'hook' && isEditorialLight && (
+                <>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.hookHeadline?.label ?? 'Titre 1 — romain'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.hookHeadline}
+                      onChange={(e) => onChange((p) => ({ ...p, hookHeadline: e.target.value }))}
+                      placeholder={f.hookHeadline?.placeholder}
+                      className={lightInput}
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.hookSubline?.label ?? 'Titre 2 — italique'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.tensionHeadline}
+                      onChange={(e) => onChange((p) => ({ ...p, tensionHeadline: e.target.value }))}
+                      placeholder={f.hookSubline?.placeholder}
+                      className={`${lightInput} italic`}
+                    />
+                  </div>
+                </>
+              )}
+
+              {key === 'hook' && !isEditorialLight && (
                 <>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
@@ -422,7 +479,48 @@ export function ScenesTabPanel({
                 </>
               )}
 
-              {key === 'tension' && (
+              {key === 'tension' && isEditorialLight && (
+                <>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.tensionHeadline?.label ?? 'Titre italique (partagé avec l’acte 1)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.tensionHeadline}
+                      onChange={(e) => onChange((p) => ({ ...p, tensionHeadline: e.target.value }))}
+                      placeholder={f.tensionHeadline?.placeholder}
+                      className={`${lightInput} italic`}
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.tensionVerdict?.label ?? 'Verdict'}
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={project.tensionVerdict}
+                      onChange={(e) => onChange((p) => ({ ...p, tensionVerdict: e.target.value }))}
+                      placeholder={f.tensionVerdict?.placeholder}
+                      className={`${lightInput} resize-none`}
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      En-tête persistant (actes tension → outils)
+                    </span>
+                    <input
+                      type="text"
+                      value={editorial?.headerTag ?? ''}
+                      onChange={(e) => updateFilmLight({ headerTag: e.target.value })}
+                      placeholder="CABINET HC · Conseil & Data"
+                      className={`${lightInput} font-mono`}
+                    />
+                  </div>
+                </>
+              )}
+
+              {key === 'tension' && !isEditorialLight && (
                 <>
                   <div>
                     <span className="block text-[10px] text-zinc-400 mb-1">
@@ -463,7 +561,48 @@ export function ScenesTabPanel({
                 </>
               )}
 
-              {key === 'solution' && (
+              {key === 'solution' && isEditorialLight && (
+                <>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.solutionKicker?.label ?? 'Label or (mono)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.solutionKicker}
+                      onChange={(e) => onChange((p) => ({ ...p, solutionKicker: e.target.value }))}
+                      placeholder={f.solutionKicker?.placeholder}
+                      className={`${lightInput} font-mono`}
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.solutionHeadline?.label ?? 'Promesse centrale'}
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={project.slogan}
+                      onChange={(e) => onChange((p) => ({ ...p, slogan: e.target.value }))}
+                      placeholder={f.solutionHeadline?.placeholder}
+                      className={`${lightInput} resize-none`}
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.solutionSubline?.label ?? 'Mention libre (optionnel)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.solutionSubline}
+                      onChange={(e) => onChange((p) => ({ ...p, solutionSubline: e.target.value }))}
+                      placeholder={f.solutionSubline?.placeholder}
+                      className={lightInput}
+                    />
+                  </div>
+                </>
+              )}
+
+              {key === 'solution' && !isEditorialLight && (
                 <>
                   <div>
                     <span className="block text-[10px] text-zinc-400 mb-1">
@@ -504,7 +643,54 @@ export function ScenesTabPanel({
                 </>
               )}
 
-              {key === 'metrics' && (
+              {key === 'metrics' && isEditorialLight && (
+                <>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.metricsHeadline?.label ?? 'Surtitre optionnel'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.metricsHeadline}
+                      onChange={(e) => onChange((p) => ({ ...p, metricsHeadline: e.target.value }))}
+                      placeholder={f.metricsHeadline?.placeholder}
+                      className={lightInput}
+                    />
+                  </div>
+                  {editorial?.steps.map((step, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2">
+                      <input
+                        type="text"
+                        value={step.title}
+                        onChange={(e) => updateEditorialStep(idx, 'title', e.target.value)}
+                        placeholder={`Temps ${idx + 1}`}
+                        className="col-span-5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-semibold text-white"
+                      />
+                      <input
+                        type="text"
+                        value={step.caption}
+                        onChange={(e) => updateEditorialStep(idx, 'caption', e.target.value)}
+                        placeholder="Légende"
+                        className="col-span-7 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-zinc-200"
+                      />
+                    </div>
+                  ))}
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      Phrase de clôture (« Romain. Italique. »)
+                    </span>
+                    <input
+                      type="text"
+                      value={editorial?.closingLine ?? ''}
+                      onChange={(e) => updateFilmLight({ closingLine: e.target.value })}
+                      placeholder="Des décisions claires. Un plan exécutable."
+                      className={lightInput}
+                    />
+                  </div>
+                </>
+              )}
+
+              {key === 'metrics' && !isEditorialLight && (
                 <>
                   <div>
                     <span className="block text-[10px] text-zinc-400 mb-1">
@@ -561,7 +747,30 @@ export function ScenesTabPanel({
                 </>
               )}
 
-              {key === 'pillars' && (
+              {key === 'pillars' && isEditorialLight && (
+                <>
+                  {editorial?.offers.map((offer, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2">
+                      <input
+                        type="text"
+                        value={offer.title}
+                        onChange={(e) => updateEditorialOffer(idx, 'title', e.target.value)}
+                        placeholder={`Offre ${idx + 1}`}
+                        className="col-span-5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-semibold text-white"
+                      />
+                      <input
+                        type="text"
+                        value={offer.subtitle}
+                        onChange={(e) => updateEditorialOffer(idx, 'subtitle', e.target.value)}
+                        placeholder="pour …"
+                        className="col-span-7 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs italic text-zinc-200"
+                      />
+                    </div>
+                  ))}
+                </>
+              )}
+
+              {key === 'pillars' && !isEditorialLight && (
                 <>
                   <div>
                     <span className="block text-[10px] text-zinc-400 mb-1">
@@ -606,7 +815,42 @@ export function ScenesTabPanel({
                 </>
               )}
 
-              {key === 'team' && (
+              {key === 'team' && isEditorialLight && (
+                <div className="space-y-2.5">
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.teamHeadline?.label ?? 'Titre de l’acte'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.teamHeadline}
+                      onChange={(e) => onChange((p) => ({ ...p, teamHeadline: e.target.value }))}
+                      placeholder={f.teamHeadline?.placeholder}
+                      className={lightInput}
+                    />
+                  </div>
+                  {editorial?.tools.map((tool, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2">
+                      <input
+                        type="text"
+                        value={tool.name}
+                        onChange={(e) => updateEditorialTool(idx, 'name', e.target.value)}
+                        placeholder={`Outil ${idx + 1}`}
+                        className="col-span-6 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-semibold text-white"
+                      />
+                      <input
+                        type="text"
+                        value={tool.caption}
+                        onChange={(e) => updateEditorialTool(idx, 'caption', e.target.value)}
+                        placeholder="Légende dorée"
+                        className="col-span-6 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-zinc-200"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {key === 'team' && !isEditorialLight && (
                 <div className="space-y-2.5">
                   <div>
                     <span className="block text-[10px] text-zinc-400 mb-1">
@@ -677,7 +921,98 @@ export function ScenesTabPanel({
                 </div>
               )}
 
-              {key === 'cta' && (
+              {key === 'cta' && isEditorialLight && (
+                <>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.slogan?.label ?? 'Promesse sur la carte ivoire'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.slogan}
+                      onChange={(e) => onChange((p) => ({ ...p, slogan: e.target.value }))}
+                      placeholder={f.slogan?.placeholder}
+                      className={lightInput}
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.ctaButtonText?.label ?? 'Invitation (italique or)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.ctaButtonText}
+                      onChange={(e) => onChange((p) => ({ ...p, ctaButtonText: e.target.value }))}
+                      placeholder={f.ctaButtonText?.placeholder}
+                      className={`${lightInput} italic`}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="block text-[10px] text-zinc-400 mb-1">Ville (carte ivoire)</span>
+                      <input
+                        type="text"
+                        value={editorial?.city ?? ''}
+                        onChange={(e) => updateFilmLight({ city: e.target.value })}
+                        placeholder="DAKAR, SÉNÉGAL"
+                        className={lightInput}
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-zinc-400 mb-1">Signature finale (« GROUPE HC »)</span>
+                      <input
+                        type="text"
+                        value={editorial?.endTag ?? ''}
+                        onChange={(e) => updateFilmLight({ endTag: e.target.value })}
+                        placeholder="GROUPE HC"
+                        className={`${lightInput} font-mono`}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      Signature italique or (carte sombre)
+                    </span>
+                    <input
+                      type="text"
+                      value={editorial?.endTagline ?? ''}
+                      onChange={(e) => updateFilmLight({ endTagline: e.target.value })}
+                      placeholder="Du diagnostic à l’influence."
+                      className={`${lightInput} italic`}
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-zinc-400 mb-1">
+                      {f.contactPhone?.label ?? 'Téléphones'}
+                    </span>
+                    <input
+                      type="text"
+                      value={project.contactPhone}
+                      onChange={(e) => onChange((p) => ({ ...p, contactPhone: e.target.value }))}
+                      placeholder={f.contactPhone?.placeholder}
+                      className={`${lightInput} font-mono`}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={project.contactEmail}
+                      onChange={(e) => onChange((p) => ({ ...p, contactEmail: e.target.value }))}
+                      placeholder={f.contactEmail?.placeholder ?? 'Email'}
+                      className={lightInput}
+                    />
+                    <input
+                      type="text"
+                      value={project.contactWebsite}
+                      onChange={(e) => onChange((p) => ({ ...p, contactWebsite: e.target.value }))}
+                      placeholder={f.contactWebsite?.placeholder ?? 'Site web (optionnel)'}
+                      className={lightInput}
+                    />
+                  </div>
+                </>
+              )}
+
+              {key === 'cta' && !isEditorialLight && (
                 <>
                   <div>
                     <span className="block text-[10px] text-zinc-400 mb-1">

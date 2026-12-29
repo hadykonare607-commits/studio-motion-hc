@@ -13,6 +13,7 @@ import { renderRenaitreMasterFrame } from '@/src/motion/renderRenaitreMaster';
 import { renderTroiscoupsFrame } from '@/src/motion/renderTroiscoupsTemplate';
 import { renderTroiscoupsCinematicFrame } from '@/src/motion/troiscoupsCinematic';
 import { renderCabinetHcCinematicFrame } from '@/src/motion/cabinetHcCinematic';
+import { renderCabinetHcEditorialCinematicFrame } from '@/src/motion/cabinetHcEditorial';
 import { renderBrutalistImpactFrame } from '@/src/motion/templates/brutalistImpact';
 import { renderDataStoryFrame } from '@/src/motion/templates/dataStory';
 import { renderEditorialPrestigeFrame } from '@/src/motion/templates/editorialPrestige';
@@ -44,6 +45,9 @@ function routeToStyleTemplate(
       return;
     case 'cabinet-hc':
       renderCabinetHcMasterFrame(ctx, w, h, time, project, slots, assets, showSubtitles);
+      return;
+    case 'cabinet-hc-light':
+      renderCabinetHcEditorialCinematicFrame(ctx, w, h, time, project, slots, assets, showSubtitles);
       return;
     case 'agence-showcase':
       renderAgenceShowcaseFrame(ctx, w, h, time, project, slots, assets, showSubtitles);
@@ -91,6 +95,13 @@ export function renderStudioFrame(
   // editorial captions, film finish.
   if (project.styleId === 'cabinet-hc' && !(activeSlot.key === 'extra' && activeSlot.extraScene)) {
     renderCabinetHcCinematicFrame(ctx, w, h, time, project, slots, assets, showSubtitles);
+    return;
+  }
+
+  // Cabinet HC · Éditorial Ivoire pipeline: layered transitions, gold wipe,
+  // paper → ink-night CTA crossfade and cinematic finish.
+  if (project.styleId === 'cabinet-hc-light' && !(activeSlot.key === 'extra' && activeSlot.extraScene)) {
+    renderCabinetHcEditorialCinematicFrame(ctx, w, h, time, project, slots, assets, showSubtitles);
     return;
   }
 

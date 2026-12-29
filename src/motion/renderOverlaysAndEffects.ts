@@ -29,6 +29,7 @@ import {
   StudioProject,
   VideoEffectsConfig,
 } from '@/src/types/studio';
+import { resolveEditorialFilm } from '@/src/motion/cabinetHcEditorial';
 
 const EFFECT_PARTICLES = Array.from({ length: 34 }, (_, i) => ({
   x: ((i * 67 + 11) % 100) / 100,
@@ -1233,6 +1234,7 @@ function getBuiltinHotspotsForKey(
   const isDjida = project.styleId === 'djida-store' || project.styleId === 'djida-boutique';
   const isRenaitre = project.styleId === 'renaitre-association';
   const isCabinetHc = project.styleId === 'cabinet-hc';
+  const isCabinetHcLight = project.styleId === 'cabinet-hc-light';
   const isAgence = project.styleId === 'agence-showcase';
   const isTroiscoups = project.styleId === 'troiscoups-ui';
 
@@ -1925,6 +1927,327 @@ function getBuiltinHotspotsForKey(
             w: 0.6,
             h: 0.12,
             applyValue: (p, v) => apply(p, () => ({ contactPhone: v })),
+          },
+        ];
+    }
+  }
+
+  if (isCabinetHcLight) {
+    // Film « Cabinet HC · Éditorial Ivoire » : zones éditables directes sur le canvas.
+    const film = resolveEditorialFilm(project);
+    const setFilm = (
+      p: StudioProject,
+      patch: Partial<NonNullable<StudioProject['filmLight']>>
+    ): StudioProject =>
+      apply(p, (curr) => ({ filmLight: { ...(curr.filmLight ?? {}), ...patch } }));
+    const updateStep = (p: StudioProject, idx: number, field: 'title' | 'caption', v: string) =>
+      setFilm(p, {
+        steps: resolveEditorialFilm(p).steps.map((s, i) => (i === idx ? { ...s, [field]: v } : { ...s })),
+      });
+    const updateOfferTitle = (p: StudioProject, idx: number, v: string) =>
+      setFilm(p, {
+        offers: resolveEditorialFilm(p).offers.map((o, i) => (i === idx ? { ...o, title: v } : { ...o })),
+      });
+    const updateTool = (p: StudioProject, idx: number, field: 'name' | 'caption', v: string) =>
+      setFilm(p, {
+        tools: resolveEditorialFilm(p).tools.map((t, i) => (i === idx ? { ...t, [field]: v } : { ...t })),
+      });
+
+    switch (key) {
+      case 'hook':
+        return [
+          {
+            id: 'hook-headline',
+            label: 'Titre 1 — romain',
+            kindTag: 'text',
+            value: project.hookHeadline,
+            x: 0.5,
+            y: 0.39,
+            w: 0.64,
+            h: 0.11,
+            applyValue: (p, v) => apply(p, () => ({ hookHeadline: v })),
+          },
+          {
+            id: 'light-hook-title2',
+            label: 'Titre 2 — italique (partagé avec l’acte 2)',
+            kindTag: 'text',
+            value: project.tensionHeadline,
+            x: 0.5,
+            y: 0.39,
+            w: 0.66,
+            h: 0.11,
+            applyValue: (p, v) => apply(p, () => ({ tensionHeadline: v })),
+          },
+        ];
+      case 'tension':
+        return [
+          {
+            id: 'tension-headline',
+            label: 'Titre italique',
+            kindTag: 'text',
+            value: project.tensionHeadline,
+            x: 0.5,
+            y: 0.235,
+            w: 0.48,
+            h: 0.08,
+            applyValue: (p, v) => apply(p, () => ({ tensionHeadline: v })),
+          },
+          {
+            id: 'tension-verdict',
+            label: 'Verdict (2 lignes équilibrées)',
+            kindTag: 'text',
+            value: project.tensionVerdict,
+            x: 0.5,
+            y: 0.668,
+            w: 0.64,
+            h: 0.15,
+            applyValue: (p, v) => apply(p, () => ({ tensionVerdict: v })),
+          },
+          {
+            id: 'light-header-tag',
+            label: 'En-tête persistant (gauche)',
+            kindTag: 'text',
+            value: film.headerTag,
+            x: 0.19,
+            y: 0.07,
+            w: 0.25,
+            h: 0.045,
+            applyValue: (p, v) => setFilm(p, { headerTag: v }),
+          },
+        ];
+      case 'solution':
+        return [
+          {
+            id: 'solution-kicker',
+            label: 'Label or (mono)',
+            kindTag: 'text',
+            value: project.solutionKicker,
+            x: 0.5,
+            y: 0.52,
+            w: 0.34,
+            h: 0.05,
+            applyValue: (p, v) => apply(p, () => ({ solutionKicker: v })),
+          },
+          {
+            id: 'light-sol-promise',
+            label: 'Promesse centrale',
+            kindTag: 'text',
+            value: project.slogan,
+            x: 0.5,
+            y: 0.63,
+            w: 0.66,
+            h: 0.09,
+            applyValue: (p, v) => apply(p, () => ({ slogan: v })),
+          },
+          {
+            id: 'solution-subline',
+            label: 'Mention libre sous le filet (optionnel)',
+            kindTag: 'text',
+            value: project.solutionSubline,
+            x: 0.5,
+            y: 0.78,
+            w: 0.52,
+            h: 0.04,
+            applyValue: (p, v) => apply(p, () => ({ solutionSubline: v })),
+          },
+        ];
+      case 'metrics': {
+        const cells: RawHotspot[] = [
+          {
+            id: 'light-metrics-surtitle',
+            label: 'Surtitre optionnel',
+            kindTag: 'text',
+            value: project.metricsHeadline,
+            x: 0.5,
+            y: 0.139,
+            w: 0.3,
+            h: 0.04,
+            applyValue: (p, v) => apply(p, () => ({ metricsHeadline: v })),
+          },
+        ];
+        for (let i = 0; i < 4; i++) {
+          const cx = 0.2 + i * 0.2;
+          cells.push(
+            {
+              id: `light-step-title-${i}`,
+              label: `Temps ${i + 1} — titre`,
+              kindTag: 'text',
+              value: film.steps[i]?.title ?? '',
+              x: cx,
+              y: 0.648,
+              w: 0.168,
+              h: 0.068,
+              applyValue: (p, v) => updateStep(p, i, 'title', v),
+            },
+            {
+              id: `light-step-caption-${i}`,
+              label: `Temps ${i + 1} — légende`,
+              kindTag: 'text',
+              value: film.steps[i]?.caption ?? '',
+              x: cx,
+              y: 0.706,
+              w: 0.162,
+              h: 0.036,
+              applyValue: (p, v) => updateStep(p, i, 'caption', v),
+            }
+          );
+        }
+        cells.push({
+          id: 'light-closing-line',
+          label: 'Phrase de clôture',
+          kindTag: 'text',
+          value: film.closingLine,
+          x: 0.5,
+          y: 0.856,
+          w: 0.62,
+          h: 0.062,
+          applyValue: (p, v) => setFilm(p, { closingLine: v }),
+        });
+        return cells;
+      }
+      case 'pillars': {
+        // L'index de droite liste toujours les 6 offres : chaque ligne est éditable.
+        const rows: RawHotspot[] = [];
+        for (let i = 0; i < 6; i++) {
+          rows.push({
+            id: `light-offer-row-${i}`,
+            label: `Index · Offre 0${i + 1} — titre`,
+            kindTag: 'text',
+            value: film.offers[i]?.title ?? '',
+            x: 0.776,
+            y: (324 + i * 98) / 1080,
+            w: 0.27,
+            h: 0.058,
+            applyValue: (p, v) => updateOfferTitle(p, i, v),
+          });
+        }
+        return rows;
+      }
+      case 'team':
+        return [
+          {
+            id: 'team-headline',
+            label: 'Titre de l’acte',
+            kindTag: 'text',
+            value: project.teamHeadline,
+            x: 0.5,
+            y: 0.213,
+            w: 0.52,
+            h: 0.075,
+            applyValue: (p, v) => apply(p, () => ({ teamHeadline: v })),
+          },
+          {
+            id: 'light-tool-name-0',
+            label: 'Outil 1 — nom',
+            kindTag: 'text',
+            value: film.tools[0]?.name ?? '',
+            x: 0.28,
+            y: 0.648,
+            w: 0.3,
+            h: 0.058,
+            applyValue: (p, v) => updateTool(p, 0, 'name', v),
+          },
+          {
+            id: 'light-tool-caption-0',
+            label: 'Outil 1 — légende dorée',
+            kindTag: 'text',
+            value: film.tools[0]?.caption ?? '',
+            x: 0.265,
+            y: 0.715,
+            w: 0.24,
+            h: 0.036,
+            applyValue: (p, v) => updateTool(p, 0, 'caption', v),
+          },
+          {
+            id: 'light-tool-name-1',
+            label: 'Outil 2 — nom',
+            kindTag: 'text',
+            value: film.tools[1]?.name ?? '',
+            x: 0.705,
+            y: 0.648,
+            w: 0.3,
+            h: 0.058,
+            applyValue: (p, v) => updateTool(p, 1, 'name', v),
+          },
+          {
+            id: 'light-tool-caption-1',
+            label: 'Outil 2 — légende dorée',
+            kindTag: 'text',
+            value: film.tools[1]?.caption ?? '',
+            x: 0.68,
+            y: 0.715,
+            w: 0.24,
+            h: 0.036,
+            applyValue: (p, v) => updateTool(p, 1, 'caption', v),
+          },
+        ];
+      case 'cta':
+        return [
+          {
+            id: 'light-cta-wordmark',
+            label: 'Wordmark (dernier mot en or)',
+            kindTag: 'text',
+            value: project.companyName,
+            x: 0.5,
+            y: 0.4195,
+            w: 0.2,
+            h: 0.05,
+            applyValue: (p, v) => apply(p, () => ({ companyName: v })),
+          },
+          {
+            id: 'cta-slogan',
+            label: 'Promesse sur la carte ivoire',
+            kindTag: 'text',
+            value: project.slogan,
+            x: 0.5,
+            y: 0.573,
+            w: 0.62,
+            h: 0.075,
+            applyValue: (p, v) => apply(p, () => ({ slogan: v })),
+          },
+          {
+            id: 'cta-button',
+            label: 'Invitation (italique or)',
+            kindTag: 'text',
+            value: project.ctaButtonText,
+            x: 0.5,
+            y: 0.691,
+            w: 0.56,
+            h: 0.06,
+            applyValue: (p, v) => apply(p, () => ({ ctaButtonText: v })),
+          },
+          {
+            id: 'light-cta-city',
+            label: 'Ville (carte ivoire)',
+            kindTag: 'text',
+            value: film.city,
+            x: 0.5,
+            y: 0.776,
+            w: 0.24,
+            h: 0.038,
+            applyValue: (p, v) => setFilm(p, { city: v }),
+          },
+          {
+            id: 'light-cta-endtag',
+            label: 'Signature finale (« GROUPE HC »)',
+            kindTag: 'text',
+            value: film.endTag,
+            x: 0.5,
+            y: 0.628,
+            w: 0.2,
+            h: 0.04,
+            applyValue: (p, v) => setFilm(p, { endTag: v }),
+          },
+          {
+            id: 'light-cta-endtagline',
+            label: 'Signature italique or (carte nuit)',
+            kindTag: 'text',
+            value: film.endTagline,
+            x: 0.5,
+            y: 0.71,
+            w: 0.44,
+            h: 0.058,
+            applyValue: (p, v) => setFilm(p, { endTagline: v }),
           },
         ];
     }
