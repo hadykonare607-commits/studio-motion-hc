@@ -671,13 +671,75 @@ export const CLIENT_PRESETS: StudioProject[] = [
       sfxVolume: 0.72,
       sfxPack: 'troiscoups',
       useAutoSfx: true,
-      voiceVolume: 1.2,
+      voiceVolume: 0.3,
       duckMusicOnVoice: true,
+      // Voix off enregistrée (prise HD) alignée sur la timeline 45 s du film :
+      // un clip par acte (actes 4–5 regroupés pour un ducking continu de la musique).
+      // WAV 48 kHz mono, niveaux égalisés, crête ≤ −1 dBFS ; textes dans voiceScripts.
+      voiceName: 'Nora · voix off enregistrée (calée sur le film)',
+      voiceClips: [
+        {
+          id: 'vo-01-accroche',
+          name: 'Voix off · 01 Accroche',
+          audioUrl: '/audio/cabinet-hc-light/vo-01-accroche.wav',
+          startSec: 0.38,
+          durationSec: 3.91,
+          volume: 1,
+        },
+        {
+          id: 'vo-02-tension',
+          name: 'Voix off · 02 Tension',
+          audioUrl: '/audio/cabinet-hc-light/vo-02-tension.wav',
+          startSec: 5.86,
+          durationSec: 2.8,
+          volume: 1,
+        },
+        {
+          id: 'vo-03-solution',
+          name: 'Voix off · 03 Solution',
+          audioUrl: '/audio/cabinet-hc-light/vo-03-solution.wav',
+          startSec: 9.84,
+          durationSec: 2.95,
+          volume: 1,
+        },
+        {
+          id: 'vo-04-methode-offres',
+          name: 'Voix off · 04 Méthode & offres',
+          audioUrl: '/audio/cabinet-hc-light/vo-04-methode-offres.wav',
+          startSec: 13.8,
+          durationSec: 19.05,
+          volume: 1,
+        },
+        {
+          id: 'vo-05-outils',
+          name: 'Voix off · 05 Outils',
+          audioUrl: '/audio/cabinet-hc-light/vo-05-outils.wav',
+          startSec: 33.25,
+          durationSec: 3.97,
+          volume: 1,
+        },
+        {
+          id: 'vo-06-cta-carte',
+          name: 'Voix off · 06 Carte · invitation',
+          audioUrl: '/audio/cabinet-hc-light/vo-06-cta-carte.wav',
+          startSec: 38.85,
+          durationSec: 2.96,
+          volume: 1,
+        },
+        {
+          id: 'vo-07-cta-signature',
+          name: 'Voix off · 07 Carte · signature',
+          audioUrl: '/audio/cabinet-hc-light/vo-07-cta-signature.wav',
+          startSec: 42.12,
+          durationSec: 1.735,
+          volume: 1,
+        },
+      ],
       voicePersona: 'garcon-charon',
       voiceTone: 'grave',
       voiceStylePrompt:
         'Voix masculine grave et posée, débit lent, ton cabinet de conseil premium ; pauses marquées, aucune emphase publicitaire.',
-      // Script voix off Éditorial Ivoire (7 actes) : prêt pour l’enregistrement.
+      // Script voix off Éditorial Ivoire (7 actes, enregistré par Nora) :
       voiceScripts: {
         'builtin:hook':
           'Les données sont partout. La décision, elle, se cherche.',
