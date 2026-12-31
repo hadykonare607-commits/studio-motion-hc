@@ -665,8 +665,15 @@ export const CLIENT_PRESETS: StudioProject[] = [
     },
     audioMix: {
       ...DEFAULT_AUDIO_MIX,
-      musicSource: 'preset',
-      musicVolume: 0.8,
+      // Musique de fond : « Party Robot » (mixkit-party-robot-1254.mp3) fournie
+      // par le client, bouclée sur 45 s. MP3 source déjà masterisé fort
+      // (I −13,6 LUFS, TP +0,3 dBTP) : musicVolume 0.28 calibré par mesures des
+      // stems pour viser ≈ −15 LUFS, voix ≈ 12 dB au-dessus de la musique
+      // duckée pendant la parole et musique nettement audible dans les respirations.
+      musicSource: 'custom',
+      musicVolume: 0.28,
+      customMusicUrl: '/audio/cabinet-hc-light/mixkit-party-robot-1254.mp3',
+      customMusicName: 'Party Robot (mixkit-party-robot-1254.mp3)',
       sfxEnabled: true,
       sfxVolume: 0.72,
       sfxPack: 'troiscoups',
@@ -717,65 +724,58 @@ export const CLIENT_PRESETS: StudioProject[] = [
       ],
       voiceVolume: 0.3,
       duckMusicOnVoice: true,
-      // Voix off enregistrée (prise HD) alignée sur la timeline 45 s du film :
-      // un clip par acte (actes 4–5 regroupés pour un ducking continu de la musique).
-      // WAV 48 kHz mono, niveaux égalisés, crête ≤ −1 dBFS ; textes dans voiceScripts.
-      voiceName: 'Nora · voix off enregistrée (calée sur le film)',
+      // Voix off enregistrée (prise HD Mathieu) alignée sur la timeline 45 s du film :
+      // six clips dédiés (actes 4–5 regroupés pour un ducking continu de la musique).
+      // WAV 48 kHz mono, niveaux égalisés (RMS actif ≈ −16 dBFS), crête ≤ −1 dBFS,
+      // fins de parole avant 44,2 s (début du fondu de sortie maître).
+      voiceName: 'Mathieu · voix off enregistrée (calée sur le film)',
       voiceClips: [
         {
-          id: 'vo-01-accroche',
+          id: 'vo-mathieu-01-accroche',
           name: 'Voix off · 01 Accroche',
-          audioUrl: '/audio/cabinet-hc-light/vo-01-accroche.wav',
-          startSec: 0.38,
-          durationSec: 3.91,
+          audioUrl: '/audio/cabinet-hc-light/vo-mathieu-01-accroche.wav',
+          startSec: 0.388,
+          durationSec: 3.862,
           volume: 1,
         },
         {
-          id: 'vo-02-tension',
+          id: 'vo-mathieu-02-tension',
           name: 'Voix off · 02 Tension',
-          audioUrl: '/audio/cabinet-hc-light/vo-02-tension.wav',
-          startSec: 5.86,
-          durationSec: 2.8,
+          audioUrl: '/audio/cabinet-hc-light/vo-mathieu-02-tension.wav',
+          startSec: 5.868,
+          durationSec: 2.657,
           volume: 1,
         },
         {
-          id: 'vo-03-solution',
+          id: 'vo-mathieu-03-solution',
           name: 'Voix off · 03 Solution',
-          audioUrl: '/audio/cabinet-hc-light/vo-03-solution.wav',
-          startSec: 9.84,
-          durationSec: 2.95,
+          audioUrl: '/audio/cabinet-hc-light/vo-mathieu-03-solution.wav',
+          startSec: 9.848,
+          durationSec: 3.297,
           volume: 1,
         },
         {
-          id: 'vo-04-methode-offres',
+          id: 'vo-mathieu-04-methode-offres',
           name: 'Voix off · 04 Méthode & offres',
-          audioUrl: '/audio/cabinet-hc-light/vo-04-methode-offres.wav',
-          startSec: 13.8,
-          durationSec: 19.05,
+          audioUrl: '/audio/cabinet-hc-light/vo-mathieu-04-methode-offres.wav',
+          startSec: 13.5386,
+          durationSec: 19.2348,
           volume: 1,
         },
         {
-          id: 'vo-05-outils',
+          id: 'vo-mathieu-05-outils',
           name: 'Voix off · 05 Outils',
-          audioUrl: '/audio/cabinet-hc-light/vo-05-outils.wav',
-          startSec: 33.25,
-          durationSec: 3.97,
+          audioUrl: '/audio/cabinet-hc-light/vo-mathieu-05-outils.wav',
+          startSec: 33.238,
+          durationSec: 4.177,
           volume: 1,
         },
         {
-          id: 'vo-06-cta-carte',
-          name: 'Voix off · 06 Carte · invitation',
-          audioUrl: '/audio/cabinet-hc-light/vo-06-cta-carte.wav',
-          startSec: 38.85,
-          durationSec: 2.96,
-          volume: 1,
-        },
-        {
-          id: 'vo-07-cta-signature',
-          name: 'Voix off · 07 Carte · signature',
-          audioUrl: '/audio/cabinet-hc-light/vo-07-cta-signature.wav',
-          startSec: 42.12,
-          durationSec: 1.735,
+          id: 'vo-mathieu-06-carte-signature',
+          name: 'Voix off · 06 Carte & signature',
+          audioUrl: '/audio/cabinet-hc-light/vo-mathieu-06-carte-signature.wav',
+          startSec: 38.838,
+          durationSec: 5.177,
           volume: 1,
         },
       ],
@@ -783,7 +783,10 @@ export const CLIENT_PRESETS: StudioProject[] = [
       voiceTone: 'grave',
       voiceStylePrompt:
         'Voix masculine grave et posée, débit lent, ton cabinet de conseil premium ; pauses marquées, aucune emphase publicitaire.',
-      // Script voix off Éditorial Ivoire (7 actes, enregistré par Nora) :
+      // Script de la prise Mathieu (6 clips, 7 actes). La transcription réelle
+      // omet « Sénégal » et le r final de « Dakar » est très atténué (la
+      // transcription automatique écrit « DACA ») ; on retient « Dakar »,
+      // cohérent avec la carte « DAKAR, SÉNÉGAL » et le script d'origine.
       voiceScripts: {
         'builtin:hook':
           'Les données sont partout. La décision, elle, se cherche.',
@@ -792,13 +795,13 @@ export const CLIENT_PRESETS: StudioProject[] = [
         'builtin:solution':
           'Cabinet HC. La décision, prouvée par les données.',
         'builtin:metrics':
-          'Diagnostiquer. Prioriser. Décider. Piloter. Des décisions claires, un plan exécutable.',
+          'En quatre temps : diagnostiquer, prioriser, décider, piloter. Des décisions claires, un plan exécutable.',
         'builtin:pillars':
-          'Six offres : diagnostic flash, lancement 360, performance, cellule de crise, observatoire, conseil de board.',
+          'Diagnostic flash, pour y voir clair. Lancement 360, pour sécuriser une entrée. Performance, pour piloter chaque mois. Cellule de crise, pour réagir vite. Observatoire, pour lire votre marché. Conseil de board, pour prendre du recul.',
         'builtin:team':
-          'Deux outils propriétaires : HC Analytics Engine pour l’analyse et la décision, HC Radar pour la veille et la réputation.',
+          'Deux outils propriétaires. HC Analytics Engine. HC Radar.',
         'builtin:cta':
-          'Parlons de votre prochaine décision. Cabinet HC, Dakar, Sénégal. Du diagnostic à l’influence.',
+          'Parlons de votre prochaine décision. Cabinet HC, Dakar, du diagnostic à l’influence.',
       },
     },
   },
