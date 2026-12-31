@@ -670,7 +670,51 @@ export const CLIENT_PRESETS: StudioProject[] = [
       sfxEnabled: true,
       sfxVolume: 0.72,
       sfxPack: 'troiscoups',
-      useAutoSfx: true,
+      useAutoSfx: false,
+      // Pack « Cabinet HC · Éditorial » (23 WAV 48 kHz, /assets/sfx/hc-editorial/) :
+      // 28 cues calés sur les 7 actes et les transitions du film, dosés sous la voix.
+      // Les sons forts (whoosh, riser, affirmation) tombent surtout dans les
+      // respirations sans voix ; les clics restent discrets pendant la narration.
+      customSfxEvents: [
+        // Acte 1 — Ouverture (0 → 5,6 s)
+        // Volumes calibrés par mesure du stem SFX seul vs le mix voix + musique :
+        // les cues sous la voix restent ~3 à 8 dB sous les pics de parole, les
+        // transitions dans les respirations peuvent remonter brièvement.
+        { id: 'hcfx-01-flux-ouverture', timeSec: 0.05, type: 'reveal', volume: 0.11, label: 'Flux lumineux', audioUrl: '/assets/sfx/hc-editorial/fx-01-flux-lumineux.wav' },
+        { id: 'hcfx-02-clic-titre', timeSec: 1.5, type: 'click', volume: 0.16, label: 'Clic sélection', audioUrl: '/assets/sfx/hc-editorial/fx-10-clic-selection.wav' },
+        { id: 'hcfx-03-whoosh-titre2', timeSec: 3.55, type: 'whoosh', volume: 0.28, label: 'Whoosh souffle', audioUrl: '/assets/sfx/hc-editorial/fx-12-whoosh-souffle.wav' },
+        // Acte 2 — Tension (5,6 → 9,8 s), transition dissolve à 5,6 s
+        { id: 'hcfx-04-flashback-tension', timeSec: 5.2, type: 'impact', volume: 0.21, label: 'Transition flashback', audioUrl: '/assets/sfx/hc-editorial/fx-21-transition-flashback.wav' },
+        { id: 'hcfx-05-indice-curseur', timeSec: 6.8, type: 'alert', volume: 0.19, label: 'Indice interface', audioUrl: '/assets/sfx/hc-editorial/fx-06-indice-interface.wav' },
+        { id: 'hcfx-06-rejet-verdict', timeSec: 8.15, type: 'alert', volume: 0.3, label: 'Notification rejet', audioUrl: '/assets/sfx/hc-editorial/fx-05-notification-rejet.wav' },
+        // Acte 3 — Solution (9,8 → 13,8 s), transition dissolve à 9,8 s
+        { id: 'hcfx-07-affirmation-monogramme', timeSec: 9.8, type: 'reveal', volume: 0.3, label: 'Affirmation cyber', audioUrl: '/assets/sfx/hc-editorial/fx-04-affirmation-cyber.wav' },
+        { id: 'hcfx-08-riser-promesse', timeSec: 10.35, type: 'riser', volume: 0.21, label: 'Riser swoosh', audioUrl: '/assets/sfx/hc-editorial/fx-13-riser-swoosh.wav' },
+        { id: 'hcfx-09-declic-promesse', timeSec: 11.62, type: 'click', volume: 0.28, label: 'Déclic appareil', audioUrl: '/assets/sfx/hc-editorial/fx-16-declic-appareil.wav' },
+        // Acte 4 — Méthode (13,8 → 20,4 s), 4 étapes à 14,33 / 15,32 / 16,31 / 17,30 s, clôture à 18,55 s
+        { id: 'hcfx-10-balayage-methode', timeSec: 13.72, type: 'whoosh', volume: 0.25, label: 'Balayage rapide', audioUrl: '/assets/sfx/hc-editorial/fx-02-balayage-rapide.wav' },
+        { id: 'hcfx-11-clavier-methode', timeSec: 14.05, type: 'type', volume: 0.42, label: 'Clavier (extrait)', audioUrl: '/assets/sfx/hc-editorial/fx-08-clavier-portable.wav', offsetSec: 0.5, durationSec: 3.1 },
+        { id: 'hcfx-12-clic-etape-1', timeSec: 14.33, type: 'click', volume: 0.24, label: 'Clic souris sec', audioUrl: '/assets/sfx/hc-editorial/fx-18-clic-souris-sec.wav' },
+        { id: 'hcfx-13-clic-etape-2', timeSec: 15.32, type: 'click', volume: 0.2, label: 'Clic souris', audioUrl: '/assets/sfx/hc-editorial/fx-17-clic-souris.wav' },
+        { id: 'hcfx-14-clic-etape-3', timeSec: 16.31, type: 'click', volume: 0.2, label: 'Clic sci-fi', audioUrl: '/assets/sfx/hc-editorial/fx-07-clic-sci-fi.wav' },
+        { id: 'hcfx-15-double-clic-etape-4', timeSec: 17.3, type: 'click', volume: 0.3, label: 'Double clic', audioUrl: '/assets/sfx/hc-editorial/fx-09-double-clic.wav' },
+        { id: 'hcfx-16-whoosh-cloture', timeSec: 18.55, type: 'whoosh', volume: 0.24, label: 'Whoosh simple', audioUrl: '/assets/sfx/hc-editorial/fx-15-whoosh-simple.wav' },
+        // Acte 5 — Offres (20,4 → 33,0 s), 6 offres toutes les 2,1 s (20,4 / 22,5 / 24,6 / 26,7 / 28,8 / 30,9 s)
+        { id: 'hcfx-17-swoosh-offres', timeSec: 20.36, type: 'whoosh', volume: 0.34, label: 'Swoosh vif', audioUrl: '/assets/sfx/hc-editorial/fx-14-swoosh-vif.wav' },
+        { id: 'hcfx-18-clic-offre-2', timeSec: 22.55, type: 'click', volume: 0.22, label: 'Clic sélection', audioUrl: '/assets/sfx/hc-editorial/fx-10-clic-selection.wav' },
+        { id: 'hcfx-19-clic-offre-4', timeSec: 26.75, type: 'click', volume: 0.4, label: 'Clic souris', audioUrl: '/assets/sfx/hc-editorial/fx-17-clic-souris.wav' },
+        { id: 'hcfx-20-clic-offre-6', timeSec: 30.95, type: 'click', volume: 0.4, label: 'Clic souris sec', audioUrl: '/assets/sfx/hc-editorial/fx-18-clic-souris-sec.wav' },
+        // Acte 6 — Outils (33,0 → 37,8 s), transition dissolve à 33,0 s
+        { id: 'hcfx-21-transition-outils', timeSec: 32.95, type: 'whoosh', volume: 0.28, label: 'Transition 2', audioUrl: '/assets/sfx/hc-editorial/fx-20-transition-2.wav' },
+        { id: 'hcfx-22-whoosh-outils', timeSec: 33.15, type: 'whoosh', volume: 0.24, label: 'Whoosh cinématique', audioUrl: '/assets/sfx/hc-editorial/fx-23-whoosh-cinematique.wav' },
+        { id: 'hcfx-23-riser-outils', timeSec: 34.65, type: 'riser', volume: 0.4, label: 'Riser ascendant', audioUrl: '/assets/sfx/hc-editorial/fx-19-riser-ascendant.wav' },
+        { id: 'hcfx-24-bip-outils', timeSec: 35.8, type: 'chime', volume: 0.2, label: 'Bip high-tech', audioUrl: '/assets/sfx/hc-editorial/fx-03-bip-high-tech.wav' },
+        // Acte 7 — Carte de visite (37,8 → 41,4 s) & clôture encre nuit (41,4 → 45 s)
+        { id: 'hcfx-25-souffle-carte', timeSec: 37.75, type: 'whoosh', volume: 0.22, label: 'Souffle long', audioUrl: '/assets/sfx/hc-editorial/fx-22-souffle-long.wav', durationSec: 2.2 },
+        { id: 'hcfx-26-obturateur-carte', timeSec: 37.98, type: 'click', volume: 0.46, label: 'Obturateur photo', audioUrl: '/assets/sfx/hc-editorial/fx-11-obturateur-photo.wav' },
+        { id: 'hcfx-27-whoosh-nuit', timeSec: 41.08, type: 'whoosh', volume: 0.25, label: 'Whoosh cinématique', audioUrl: '/assets/sfx/hc-editorial/fx-23-whoosh-cinematique.wav' },
+        { id: 'hcfx-28-affirmation-cloture', timeSec: 41.48, type: 'reveal', volume: 0.3, label: 'Affirmation cyber', audioUrl: '/assets/sfx/hc-editorial/fx-04-affirmation-cyber.wav' },
+      ],
       voiceVolume: 0.3,
       duckMusicOnVoice: true,
       // Voix off enregistrée (prise HD) alignée sur la timeline 45 s du film :

@@ -21,7 +21,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { EXTRACTED_SFX_LIBRARY, soundEngine } from '@/src/audio/soundEngine';
+import {
+  EXTRACTED_SFX_LIBRARY,
+  HC_EDITORIAL_SFX_LIBRARY,
+  soundEngine,
+} from '@/src/audio/soundEngine';
 import { DEFAULT_AUDIO_MIX } from '@/src/data/presets';
 import {
   AudioMixConfig,
@@ -1179,6 +1183,25 @@ export function BottomTimelineDock({
                     onClick={() => handleAddSfxAtPlayhead(item.type, item.label, item.audioUrl)}
                     title={`${item.category} · Ajouter « ${item.label} » à ${time.toFixed(1)}s`}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.06] hover:bg-[#f090bc] hover:text-zinc-950 text-[10.5px] font-medium text-zinc-200 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-2.5 h-2.5" />
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Pack Cabinet HC · Éditorial : 23 effets WAV 48 kHz prêts à poser */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 border-t border-white/5">
+                <span className="text-[10px] font-mono text-emerald-200 whitespace-nowrap shrink-0 mr-1">
+                  Pack Cabinet HC · 23 FX ({time.toFixed(1)}s) :
+                </span>
+                {HC_EDITORIAL_SFX_LIBRARY.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleAddSfxAtPlayhead(item.type, item.label, item.audioUrl)}
+                    title={`${item.category}${item.description ? ` · ${item.description}` : ''} · Ajouter « ${item.label} » à ${time.toFixed(1)}s`}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-400/10 hover:bg-emerald-400 hover:text-zinc-950 text-[10.5px] font-medium text-emerald-50 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-2.5 h-2.5" />
                     <span>{item.label}</span>

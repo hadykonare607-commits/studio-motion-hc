@@ -24,7 +24,11 @@ import {
   VOICE_PERSONA_OPTIONS,
   VOICE_TONE_OPTIONS,
 } from '@/src/audio/narrationScripts';
-import { EXTRACTED_SFX_LIBRARY, soundEngine } from '@/src/audio/soundEngine';
+import {
+  EXTRACTED_SFX_LIBRARY,
+  HC_EDITORIAL_SFX_LIBRARY,
+  soundEngine,
+} from '@/src/audio/soundEngine';
 import { EffectsTabPanel } from '@/src/components/EffectsTabPanel';
 import { CopiedSceneBundle, ScenesTabPanel } from '@/src/components/ScenesTabPanel';
 import {
@@ -1170,6 +1174,38 @@ export function StudioSidebar({
                           }
                           title={`${item.category} · Écouter ${item.label}`}
                           className="flex items-center justify-between gap-1 px-2 py-1 rounded bg-white/[0.06] hover:bg-[#f090bc] hover:text-zinc-950 text-[10px] font-medium text-zinc-200 cursor-pointer transition-colors text-left"
+                        >
+                          <span className="truncate">{item.label}</span>
+                          <span className="text-[8.5px] opacity-70 font-mono shrink-0">
+                            {item.category.slice(0, 5)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-white/10 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10.5px]">
+                      <span className="font-semibold text-emerald-200">
+                        Pack Cabinet HC · 23 Effets Éditorial
+                      </span>
+                      <span className="text-zinc-500 font-mono">Clic = écouter</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1 max-h-40 overflow-y-auto pr-1">
+                      {HC_EDITORIAL_SFX_LIBRARY.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() =>
+                            soundEngine.previewSfx(
+                              item.type,
+                              audioMix.sfxPack ?? 'troiscoups',
+                              1,
+                              item.audioUrl
+                            )
+                          }
+                          title={`${item.category}${item.description ? ` · ${item.description}` : ''} · Écouter ${item.label}`}
+                          className="flex items-center justify-between gap-1 px-2 py-1 rounded bg-emerald-400/10 hover:bg-emerald-400 hover:text-zinc-950 text-[10px] font-medium text-emerald-50 cursor-pointer transition-colors text-left"
                         >
                           <span className="truncate">{item.label}</span>
                           <span className="text-[8.5px] opacity-70 font-mono shrink-0">

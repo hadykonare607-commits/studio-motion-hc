@@ -73,6 +73,10 @@ export interface TimelineSfxEvent {
   volume: number; // 0.1..2.0
   label?: string;
   audioUrl?: string;
+  /** Extrait optionnel d'un sample long : point de départ dans le fichier (secondes). */
+  offsetSec?: number;
+  /** Extrait optionnel : durée jouée (secondes). Un fondu de sortie court est appliqué. */
+  durationSec?: number;
 }
 
 export interface AudioMixConfig {

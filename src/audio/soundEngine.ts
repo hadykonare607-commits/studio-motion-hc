@@ -18,6 +18,10 @@ export interface ExtractedSfxItem {
   label: string;
   category: string;
   audioUrl: string;
+  /** Durée informative du fichier (secondes). */
+  durationSec?: number;
+  /** Usage conseillé / description courte pour l'info-bulle. */
+  description?: string;
 }
 
 export const EXTRACTED_SFX_LIBRARY: ExtractedSfxItem[] = [
@@ -46,6 +50,40 @@ export const EXTRACTED_SFX_LIBRARY: ExtractedSfxItem[] = [
   { id: 'sparkle_bling', type: 'chime', label: 'Bling Éclat', category: 'Succès', audioUrl: '/assets/sfx/sfx_sparkle_bling.mp3' },
   { id: 'end_chime', type: 'chime', label: 'Chime Finale', category: 'Succès', audioUrl: '/assets/sfx/sfx_end_chime.mp3' },
   { id: 'kinetic_riser', type: 'riser', label: 'Riser Cinétique', category: 'Montée', audioUrl: '/assets/sfx/sfx_kinetic_riser.mp3' },
+];
+
+/**
+ * Pack « Cabinet HC · Éditorial » : 23 effets uniques fournis par le client
+ * (les 2 doublons exacts Mixkit ont été écartés). WAV 48 kHz stéréo PCM16,
+ * silences de bord retirés, crête normalisée à −3 dBFS pour que le volume
+ * de chaque événement suffise à doser le mix. Utilisés dans le film
+ * Éditorial Ivoire via audioMix.customSfxEvents et disponibles dans les
+ * onglets Effets sonores / Timeline du studio.
+ */
+export const HC_EDITORIAL_SFX_LIBRARY: ExtractedSfxItem[] = [
+  { id: 'hc-flux-lumineux', type: 'reveal', label: 'Flux lumineux', category: 'Nappe', audioUrl: '/assets/sfx/hc-editorial/fx-01-flux-lumineux.wav', durationSec: 6.01, description: 'Nappe lumineuse montante (ouverture, révélation)' },
+  { id: 'hc-balayage-rapide', type: 'whoosh', label: 'Balayage rapide', category: 'Trans.', audioUrl: '/assets/sfx/hc-editorial/fx-02-balayage-rapide.wav', durationSec: 0.74, description: 'Sweep court pour volet ou wipe' },
+  { id: 'hc-bip-high-tech', type: 'chime', label: 'Bip high-tech', category: 'Notif.', audioUrl: '/assets/sfx/hc-editorial/fx-03-bip-high-tech.wav', durationSec: 0.57, description: 'Bip aigu discret, accents data / outils' },
+  { id: 'hc-affirmation-cyber', type: 'reveal', label: 'Affirmation cyber', category: 'Révél.', audioUrl: '/assets/sfx/hc-editorial/fx-04-affirmation-cyber.wav', durationSec: 0.89, description: 'Arpège technologique bref (monogramme, clôture)' },
+  { id: 'hc-notification-rejet', type: 'alert', label: 'Notification rejet', category: 'Alerte', audioUrl: '/assets/sfx/hc-editorial/fx-05-notification-rejet.wav', durationSec: 1.22, description: 'Signal de rejet rythmé (tension, verdict)' },
+  { id: 'hc-indice-interface', type: 'alert', label: 'Indice interface', category: 'Notif.', audioUrl: '/assets/sfx/hc-editorial/fx-06-indice-interface.wav', durationSec: 1.35, description: 'Notification douce d’interface (indice, repère)' },
+  { id: 'hc-clic-sci-fi', type: 'click', label: 'Clic sci-fi', category: 'Clic', audioUrl: '/assets/sfx/hc-editorial/fx-07-clic-sci-fi.wav', durationSec: 0.54, description: 'Clic numérique net et bref' },
+  { id: 'hc-clavier-portable', type: 'type', label: 'Clavier portable', category: 'Clavier', audioUrl: '/assets/sfx/hc-editorial/fx-08-clavier-portable.wav', durationSec: 19.63, description: 'Frappe continue 19,6 s — à utiliser en extrait' },
+  { id: 'hc-double-clic', type: 'click', label: 'Double clic', category: 'Clic', audioUrl: '/assets/sfx/hc-editorial/fx-09-double-clic.wav', durationSec: 0.21, description: 'Double clic rapide de souris' },
+  { id: 'hc-clic-selection', type: 'click', label: 'Clic sélection', category: 'Clic', audioUrl: '/assets/sfx/hc-editorial/fx-10-clic-selection.wav', durationSec: 0.44, description: 'Clic de sélection doux (titre, offre)' },
+  { id: 'hc-obturateur-photo', type: 'click', label: 'Obturateur photo', category: 'Clic', audioUrl: '/assets/sfx/hc-editorial/fx-11-obturateur-photo.wav', durationSec: 0.22, description: 'Déclic d’obturateur (carte de visite, photo)' },
+  { id: 'hc-whoosh-souffle', type: 'whoosh', label: 'Whoosh souffle', category: 'Trans.', audioUrl: '/assets/sfx/hc-editorial/fx-12-whoosh-souffle.wav', durationSec: 0.51, description: 'Whoosh court et doux' },
+  { id: 'hc-riser-swoosh', type: 'riser', label: 'Riser swoosh', category: 'Trans.', audioUrl: '/assets/sfx/hc-editorial/fx-13-riser-swoosh.wav', durationSec: 0.62, description: 'Mini-montée suivie d’un swoosh' },
+  { id: 'hc-swoosh-vif', type: 'whoosh', label: 'Swoosh vif', category: 'Trans.', audioUrl: '/assets/sfx/hc-editorial/fx-14-swoosh-vif.wav', durationSec: 0.33, description: 'Swoosh très bref pour changement de scène' },
+  { id: 'hc-whoosh-simple', type: 'whoosh', label: 'Whoosh simple', category: 'Trans.', audioUrl: '/assets/sfx/hc-editorial/fx-15-whoosh-simple.wav', durationSec: 0.53, description: 'Whoosh neutre de transition' },
+  { id: 'hc-declic-appareil', type: 'click', label: 'Déclic appareil', category: 'Clic', audioUrl: '/assets/sfx/hc-editorial/fx-16-declic-appareil.wav', durationSec: 0.45, description: 'Déclic d’appareil photo, léger' },
+  { id: 'hc-clic-souris', type: 'click', label: 'Clic souris', category: 'Clic', audioUrl: '/assets/sfx/hc-editorial/fx-17-clic-souris.wav', durationSec: 0.21, description: 'Clic de souris d’ordinateur' },
+  { id: 'hc-clic-souris-sec', type: 'click', label: 'Clic souris sec', category: 'Clic', audioUrl: '/assets/sfx/hc-editorial/fx-18-clic-souris-sec.wav', durationSec: 0.21, description: 'Clic de souris court et sec' },
+  { id: 'hc-riser-ascendant', type: 'riser', label: 'Riser ascendant', category: 'Montée', audioUrl: '/assets/sfx/hc-editorial/fx-19-riser-ascendant.wav', durationSec: 1.85, description: 'Montée progressive de 1,85 s, crête à la fin' },
+  { id: 'hc-transition-2', type: 'whoosh', label: 'Transition 2', category: 'Trans.', audioUrl: '/assets/sfx/hc-editorial/fx-20-transition-2.wav', durationSec: 0.76, description: 'Transition whoosh avec corps' },
+  { id: 'hc-transition-flashback', type: 'impact', label: 'Transition flashback', category: 'Trans.', audioUrl: '/assets/sfx/hc-editorial/fx-21-transition-flashback.wav', durationSec: 1.99, description: 'Transition grave et cinématographique (pic à 0,8 s)' },
+  { id: 'hc-souffle-long', type: 'whoosh', label: 'Souffle long', category: 'Nappe', audioUrl: '/assets/sfx/hc-editorial/fx-22-souffle-long.wav', durationSec: 5.61, description: 'Long souffle montant/descendant (nappe de transition)' },
+  { id: 'hc-whoosh-cinematique', type: 'whoosh', label: 'Whoosh cinématique', category: 'Trans.', audioUrl: '/assets/sfx/hc-editorial/fx-23-whoosh-cinematique.wav', durationSec: 2.07, description: 'Whoosh ample avec corps grave (pic à 0,8 s)' },
 ];
 
 export const YOUTUBE_PACK_MAP: Record<SoundType, string> = {
@@ -1276,26 +1314,44 @@ class MotionSoundEngine {
     when: number,
     pack: SfxPackId,
     explicitAudioUrl?: string,
-    sampleBufferOverride?: AudioBuffer | null
+    sampleBufferOverride?: AudioBuffer | null,
+    offsetSec?: number,
+    durationSec?: number
   ): void {
     const safeWhen = Math.max(0, when);
     // Le pack Troiscoups est 100 % synthèse feutrée : seuls le pack YouTube et
-    // les effets MP3 explicitement placés (explicitAudioUrl) utilisent un sample.
+    // les effets MP3/WAV explicitement placés (explicitAudioUrl) utilisent un sample.
     const resolvedUrl =
       explicitAudioUrl ||
       (pack === 'youtube-pack' ? YOUTUBE_PACK_MAP[type] : undefined);
     const buf = sampleBufferOverride ?? (resolvedUrl ? this.decodedCache.get(resolvedUrl) : undefined);
     if (buf) {
+      const offset = Math.max(0, offsetSec ?? 0);
+      if (offset >= buf.duration - 0.01) return;
       const src = ctx.createBufferSource();
       src.buffer = buf;
       // Calibration par type pour homogénéiser les samples du pack (voir SFX_SAMPLE_CALIBRATION).
       // Aucun empilement synthétique par-dessus : le sample suffit, sans double impact.
       const isPackSample = !!resolvedUrl && PACK_SAMPLE_URLS.has(resolvedUrl);
+      const calVal = isPackSample ? SFX_SAMPLE_CALIBRATION[type] : 1;
       const cal = ctx.createGain();
-      cal.gain.value = isPackSample ? SFX_SAMPLE_CALIBRATION[type] : 1;
+      cal.gain.value = calVal;
       src.connect(cal);
       cal.connect(dest);
-      src.start(safeWhen);
+      const maxDur = buf.duration - offset;
+      const dur =
+        durationSec !== undefined ? Math.max(0.02, Math.min(durationSec, maxDur)) : undefined;
+      if (dur !== undefined) {
+        // Extrait : fondu de sortie court pour éviter une coupure sèche.
+        const fade = Math.min(0.12, dur * 0.3);
+        cal.gain.setValueAtTime(calVal, safeWhen + Math.max(0, dur - fade));
+        cal.gain.linearRampToValueAtTime(0.0001, safeWhen + dur);
+        src.start(safeWhen, offset, dur);
+      } else if (offset > 0) {
+        src.start(safeWhen, offset);
+      } else {
+        src.start(safeWhen);
+      }
       return;
     }
     if (resolvedUrl) {
@@ -1439,7 +1495,17 @@ class MotionSoundEngine {
           const g = ctx.createGain();
           g.gain.value = ev.volume ?? 1;
           g.connect(this.sfxBus);
-          this.scheduleSampleOrSynthSfx(ctx, g, ev.type, now, sfxPack, ev.audioUrl);
+          this.scheduleSampleOrSynthSfx(
+            ctx,
+            g,
+            ev.type,
+            now,
+            sfxPack,
+            ev.audioUrl,
+            undefined,
+            ev.offsetSec,
+            ev.durationSec
+          );
         }
       }
     }
@@ -1602,7 +1668,9 @@ class MotionSoundEngine {
             ev.timeSec,
             sfxPack,
             resolvedUrl,
-            resolvedUrl ? sfxBufMap.get(resolvedUrl) ?? null : null
+            resolvedUrl ? sfxBufMap.get(resolvedUrl) ?? null : null,
+            ev.offsetSec,
+            ev.durationSec
           );
         }
       }
