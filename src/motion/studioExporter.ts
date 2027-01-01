@@ -625,7 +625,7 @@ export async function exportStudioProjectVideo(options: {
       if (err instanceof DOMException && err.name === 'AbortError') {
         throw err;
       }
-      console.warn('[Studio Motion HC] Repli MediaRecorder (WebCodecs indisponible).', err);
+      console.warn('[HC Motion X] Repli MediaRecorder (WebCodecs indisponible).', err);
       // Fall back to MediaRecorder if WebCodecs configuration fails at runtime
     }
 

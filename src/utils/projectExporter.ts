@@ -84,7 +84,7 @@ const IMAGE_URLS = import.meta.glob('/src/assets/images/*.{jpg,jpeg,png,webp}', 
 }) as Record<string, string>;
 
 export const EXPORTED_PACKAGE_JSON = `{
-  "name": "studio-motion-hc",
+  "name": "hc-motion-x",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -155,7 +155,7 @@ audit=false
 
 export const EXPORTED_WINDOWS_BAT = `@echo off
 echo ===================================================
-echo   HD Creative House - Studio Motion - Installation et Lancement
+echo   HD Creative House - HC Motion X - Installation et Lancement
 echo ===================================================
 echo.
 echo Etape 1/2 : Execution de "npm install" (sans le mot "run")...
@@ -202,7 +202,7 @@ export const VSCODE_EXTENSIONS = `{
 }
 `;
 
-const STUDIO_README = `# HD Creative House — Studio Motion · Code Source Complet (Prêt pour VS Code)
+const STUDIO_README = `# HD Creative House — HC Motion X · Code Source Complet (Prêt pour VS Code)
 
 Générateur instantané de vidéos motion design 60fps avec édition directe sur la vidéo, scènes personnalisées, formes, effets visuels, moteur Motion 3D (footage, image, texte, caméra, keyframes), export MP4 1080p/4K et mixage audio.
 
@@ -325,6 +325,6 @@ export async function exportStudioSourceZip(): Promise<{ blob: Blob; filename: s
 
   return {
     blob,
-    filename: 'studio-motion-hc-vscode.zip',
+    filename: 'hc-motion-x-vscode.zip',
   };
 }

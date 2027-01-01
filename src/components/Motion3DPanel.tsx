@@ -429,7 +429,7 @@ export function Motion3DPanel({
     onPauseForEdit();
     setMediaError(null);
     const titleText = 'HD CREATIVE HOUSE';
-    const subText = 'STUDIO MOTION 3D';
+    const subText = 'HC MOTION X 3D';
     const titleWidth = 8.4;
     const subWidth = 4.4;
     const titleHeight = Math.round((titleWidth / measureMotionTextAspect(titleText)) * 100) / 100;

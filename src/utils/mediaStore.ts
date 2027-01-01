@@ -215,7 +215,7 @@ export async function prepareProjectAudioForStorage(project: StudioProject): Pro
       stored += 1;
       return ref;
     } catch (err) {
-      console.warn('[Studio Motion HC] Média non stocké durablement.', err);
+      console.warn('[HC Motion X] Média non stocké durablement.', err);
       stripped += 1;
       return null;
     }
@@ -355,7 +355,7 @@ export async function hydrateProjectAudio(project: StudioProject): Promise<{
         return objectUrl;
       }
     } catch (err) {
-      console.warn('[Studio Motion HC] Lecture d’un média IndexedDB impossible.', err);
+      console.warn('[HC Motion X] Lecture d’un média IndexedDB impossible.', err);
     }
     missingRefs.add(url);
     return null;

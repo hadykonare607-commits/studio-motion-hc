@@ -445,7 +445,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Studio Motion HC server running on http://localhost:${PORT}`);
+    console.log(`HC Motion X server running on http://localhost:${PORT}`);
   });
 }
 

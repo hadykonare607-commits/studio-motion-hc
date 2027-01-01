@@ -208,7 +208,7 @@ export class Motion3DCompositor {
       this.unitPlane = new PlaneGeometry(1, 1);
       return true;
     } catch (err) {
-      console.warn('[Studio Motion HC] WebGL indisponible pour le moteur Motion 3D.', err);
+      console.warn('[HC Motion X] WebGL indisponible pour le moteur Motion 3D.', err);
       this.initFailed = true;
       return false;
     }
@@ -275,7 +275,7 @@ export class Motion3DCompositor {
           entry.texture = texture;
           this.watchVideoFrames(entry);
         } catch (err) {
-          console.warn('[Studio Motion HC] Texture vidéo impossible.', err);
+          console.warn('[HC Motion X] Texture vidéo impossible.', err);
           entry.state = 'error';
         }
       }
@@ -325,7 +325,7 @@ export class Motion3DCompositor {
           texture.needsUpdate = true;
           entry.texture = texture;
         } catch (err) {
-          console.warn('[Studio Motion HC] Texture image impossible.', err);
+          console.warn('[HC Motion X] Texture image impossible.', err);
           entry.state = 'error';
         }
       }
@@ -359,7 +359,7 @@ export class Motion3DCompositor {
       this.textTextures.set(key, texture);
       return texture;
     } catch (err) {
-      console.warn('[Studio Motion HC] Texture texte 3D impossible.', err);
+      console.warn('[HC Motion X] Texture texte 3D impossible.', err);
       return null;
     }
   }

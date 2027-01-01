@@ -91,7 +91,7 @@ function loadAutosavedProject(): { project: StudioProject; lostBlobMedia: boolea
     const { project, stripped } = sanitizeProjectDeadBlobs(merged);
     return { project, lostBlobMedia: Boolean(parsed?.lostBlobMedia) || stripped };
   } catch (err) {
-    console.warn('[Studio Motion HC] Autosave illisible, démarrage sur le preset par défaut.', err);
+    console.warn('[HC Motion X] Autosave illisible, démarrage sur le preset par défaut.', err);
     return null;
   }
 }
@@ -157,7 +157,7 @@ export default function App() {
       const parsed = JSON.parse(raw) as StudioProject[];
       return Array.isArray(parsed) ? parsed.map((p) => sanitizeProjectDeadBlobs(p).project) : [];
     } catch (err) {
-      console.warn('[Studio Motion HC] Projets sauvegardés illisibles.', err);
+      console.warn('[HC Motion X] Projets sauvegardés illisibles.', err);
       return [];
     }
   });
@@ -259,7 +259,7 @@ export default function App() {
         }
         if (missing > 0) setStorageNotice(localMediaUnavailableMessage(missing));
       } catch (err) {
-        console.warn('[Studio Motion HC] Restauration des médias locaux impossible.', err);
+        console.warn('[HC Motion X] Restauration des médias locaux impossible.', err);
         if (!cancelled) setStorageNotice(localMediaUnavailableMessage());
       }
     })();
@@ -282,7 +282,7 @@ export default function App() {
           hydratedById.set(item.id, hydrated);
           missing += itemMissing;
         } catch (err) {
-          console.warn('[Studio Motion HC] Restauration d’un projet sauvegardé impossible.', err);
+          console.warn('[HC Motion X] Restauration d’un projet sauvegardé impossible.', err);
         }
       }
       if (cancelled) return;
@@ -317,7 +317,7 @@ export default function App() {
           if (stripped > 0) setStorageNotice(localMediaNotPersistedMessage(stripped));
         } catch (err) {
           if (cancelled) return;
-          console.warn('[Studio Motion HC] Sauvegarde automatique impossible.', err);
+          console.warn('[HC Motion X] Sauvegarde automatique impossible.', err);
           setAutosaveError(
             'Sauvegarde automatique impossible : le stockage du navigateur est plein ou bloqué. Enregistrez votre projet ou allégez les médias importés avant de fermer l’onglet.'
           );
@@ -441,7 +441,7 @@ export default function App() {
         loaded = hydrated;
         if (missing > 0) setStorageNotice(localMediaUnavailableMessage(missing));
       } catch (err) {
-        console.warn('[Studio Motion HC] Restauration des médias locaux du projet impossible.', err);
+        console.warn('[HC Motion X] Restauration des médias locaux du projet impossible.', err);
         setStorageNotice(localMediaUnavailableMessage());
       }
     }
@@ -516,7 +516,7 @@ export default function App() {
       setSavedError(null);
       if (stripped > 0) setStorageNotice(localMediaNotPersistedMessage(stripped));
     } catch (err) {
-      console.warn('[Studio Motion HC] Enregistrement du projet impossible.', err);
+      console.warn('[HC Motion X] Enregistrement du projet impossible.', err);
       setSavedError(
         'Enregistrement impossible : le stockage du navigateur est plein ou bloqué. Le projet n’a pas été ajouté aux projets sauvegardés.'
       );
@@ -531,7 +531,7 @@ export default function App() {
       setSavedProjects(next);
       setSavedError(null);
     } catch (err) {
-      console.warn('[Studio Motion HC] Suppression du projet sauvegardé impossible.', err);
+      console.warn('[HC Motion X] Suppression du projet sauvegardé impossible.', err);
       setSavedError('Suppression impossible : le stockage du navigateur est indisponible.');
     }
   }, [savedProjects]);
@@ -726,19 +726,19 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#090708] text-zinc-100 flex flex-col">
-      {/* Studio Top Bar */}
+      {/* HC Motion X Top Bar */}
       <header className="w-full border-b border-white/10 bg-[#0f0c0e] px-5 py-2 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30">
         <div className="flex items-center gap-4 min-w-0">
           <img
             src="/brand/hd-creative-house-light.png"
             alt="HD Creative House"
-            title="HD Creative House — Studio Motion"
+            title="HD Creative House — HC Motion X"
             className="h-11 w-auto shrink-0 select-none"
             draggable={false}
           />
           <span className="hidden md:flex items-center gap-2.5 pl-4 border-l border-white/10 min-w-0">
             <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#f090bc] whitespace-nowrap">
-              Studio Motion
+              HC Motion X
             </span>
             <span className="text-xs text-zinc-500 truncate">
               {project.companyName} · {activeStyleMeta.name}

@@ -1,12 +1,22 @@
-# État des lieux — Studio Motion HC
+# État des lieux — HC Motion X
 
-**Projet :** `cabinet-hc-—-présentation-motion-design` (« Studio Motion HC — Générateur de Vidéos Clients Instantané »)
+**Projet :** `cabinet-hc-—-présentation-motion-design` (« HC Motion X — Générateur de Vidéos Clients Instantané », ex-« Studio Motion HC »)
 **Date de l'audit :** 13 décembre 2026
 **Périmètre :** lancement de l'application, vérification fonctionnelle, lecture du code source, build de production, sécurité et qualité.
 **Méthode :** exécution réelle (dev + prod), tests HTTP, `tsc`, build Vite, captures d'écran de l'UI, lecture intégrale des fichiers structurants et par échantillonnage des composants volumineux.
 
 ---
 
+> **Mise à jour 01/01/2027 — Renommage du logiciel en « HC Motion X »**
+>
+> - **Nom affiché** : le logiciel s'appelle désormais **HC Motion X** (au lieu de « Studio Motion HC »). `index.html` : `<title>` « HC Motion X — Générateur de Vidéos Clients · HD Creative House », meta `application-name` « HC Motion X », `og:title` « HC Motion X — HD Creative House ». En-tête (`src/App.tsx`) : badge `HC Motion X` (rendu `HC MOTION X` par le `text-transform: uppercase` existant, 10 px, `tracking-[0.24em]`) et infobulle du logo « HD Creative House — HC Motion X ».
+> - **Contenus et outils** : scène exemple du moteur 3D `HC MOTION X 3D` (`Motion3DPanel.tsx`) ; préfixes de logs `[HC Motion X]` (App.tsx ×8, motion3dEngine.ts ×4, studioExporter.ts ×1, mediaStore.ts ×2) et log serveur `HC Motion X server running on http://localhost:…` (`server.ts`) ; pages `comparaison.html` et `comparaison-cabinet-hc.html` (eyebrow et lien pied de page) ; docs `README.md` et `ETAT-DES-LIEUX.md` ; paquet npm `hc-motion-x` (`package.json`, `package-lock.json`, `EXPORTED_PACKAGE_JSON`) ; ZIP source `hc-motion-x-vscode.zip` (README exporté, `DEMARRER_WINDOWS.bat`, `package.json` « hc-motion-x »).
+> - **Identifiants conservés volontairement** (aucune migration de données ni de rupture d'URL) : clés `localStorage` `studio_motion_hc_autosave_v1` / `studio_motion_hc_saved_v1`, base IndexedDB `studio-motion-hc-media`, identifiants de styles/presets, routes API, `render.yaml` (`name: studio-motion-hc`) et URL `https://studio-motion-hc.onrender.com`, dépôt GitHub `hadykonare607-commits/studio-motion-hc`, `metadata.json` (titre AI Studio d'origine) et archives/notes historiques. Le libellé `sector: 'Studio Motion Design & Identité Visuelle'` dans `presets.ts` est un secteur client, pas le nom du logiciel : inchangé.
+> - **Vérifié le 01/01/2027** : `npx tsc --noEmit` 0 erreur ; `npm run build` OK — bundle `assets/index-BUHHKPuq.js`, 2 958 498 o, SHA-256 `EE5EB7D6A7D83091C7BCE4C9C486138A6C888D03011D321C021EB3A7CA7702A0` ; CSS `assets/index-ChDl0C6x.css` inchangé (50 857 o, SHA-256 `E551FF8D…3A98`) ; `dist/index.html` 1 640 o, SHA-256 `F50E1D1B88D158EA8954F38DA479DAF0F1F553A72ED6D6600FCD589DC7CDA34E`. App réelle (Chrome headless, serveur local 3014, stockage vidé puis rechargé) : titre d'onglet, `application-name` et `og:title` conformes ; en-tête rendu « HC MOTION X » et infobulle « HD Creative House — HC Motion X » ; aucune occurrence « Studio Motion » dans le texte visible ; 0 erreur et 0 avertissement console ; preset « Cabinet HC · Éditorial Ivoire » sélectionné → autosave inchangé (`styleId: 'cabinet-hc-light'`, `musicSource: 'custom'`, `musicVolume: 0.28`, Party Robot, 6 clips `vo-mathieu-*`, 28 cues, `voiceVolume: 0.3`, `sfxVolume: 0.72`, clé `studio_motion_hc_autosave_v1`) ; onglet Audio « Musique de fond 28% », « Party Robot » ; export ZIP « Studio VS Code » → `exports/hc-motion-x-vscode.zip` (6 623 630 o, 133 entrées) avec `package.json` `name: hc-motion-x`, README/BAT/index.html renommés, `server.ts` présent, sans `node_modules` ; ZIP de test supprimé après contrôle.
+> - **Limites** : le nom du service Render, son URL, le dépôt GitHub et les identifiants de stockage local restent ceux d'origine (le renommage est affiché, pas une migration d'infrastructure) ; `metadata.json` et les mentions historiques datées conservent l'ancien nom ; le badge d'en-tête reste affiché en capitales par le style existant (`HC MOTION X`).
+>
+> ---
+>
 > **Mise à jour 31/12/2026 (soir) — Film « Cabinet HC · Éditorial Ivoire » : voix off Mathieu + musique « Party Robot », masters 16:9 et 9:16 1080p VO + FX**
 >
 > - **Voix off Mathieu** : source `C:\Users\hady\Downloads\Prise_HD_Mathieu_mp3-320.mp3`, calée sur la timeline 45 s en 6 clips WAV 48 kHz mono PCM16 dans `public/audio/cabinet-hc-light/` : `vo-mathieu-01-accroche.wav` (départ 0,3880 s, durée 3,8620 s, 370 796 o), `vo-mathieu-02-tension.wav` (5,8680 s, 2,6570 s, 255 116 o), `vo-mathieu-03-solution.wav` (9,8480 s, 3,2970 s, 316 556 o), `vo-mathieu-04-methode-offres.wav` (13,5386 s, 19,2348 s, 1 846 584 o), `vo-mathieu-05-outils.wav` (33,2380 s, 4,1770 s, 401 036 o), `vo-mathieu-06-carte-signature.wav` (38,8380 s, 5,1770 s, 497 036 o). Les actes 4–5 partagent un même clip (ducking continu) ; espacements entre clips 1,618 / 1,323 / 0,394 / 0,465 / 1,423 s ; dernière parole à 43,995 s (< 44,2 s, début du fade-out maître). Construction (`build_vo.py`) : découpe de la prise, tempo 1,0 (actes 1–3, 6–7), 1,05 (D), 1,10 (E), 1,13 (O, pauses internes 0,13 s, resynchronisation O5/O6), pré/post-roll 12/25 ms, EQ `highpass=f=65:p=2,equalizer=f=2800:t=q:w=1.2:g=1.3`, RMS actif cible −16 dBFS (gains 0,04 / +1,71 / +1,85 / +3,46 / +2,06 / +3,56 dB), limiteur −1 dBFS, fades 6 ms ; chaque clip mesure un RMS actif de −16,00 à −16,02 dBFS pour une crête à −1,00 dBFS, 0 écrêtage ; timeline 45 s : RMS global −17,74 dBFS. Calage des phrases sur la timeline du film (début–fin en secondes) : D1 13,550–14,131 · D2 14,240–14,997 · D3 15,190–15,761 · D4 16,110–16,648 · D5 17,170–17,589 ; E1 18,250–19,205 · E2 19,380–20,416 ; O1a 20,520–21,436 · O1b 21,566–22,221 · O2a 22,370–23,640 · O2b 23,770–24,827 · O3a 24,990–25,663 · O3b 25,793–26,770 · O4a 26,940–27,692 · O4b 27,822–28,477 · O5a 28,800–29,468 · O5b 29,598–30,448 · O6a 30,900–31,652 · O6b 31,782–32,751 ; F 33,250–34,450 / 34,880–36,330 / 36,580–37,390 ; G 38,850–40,360 / 40,630–41,390 / 41,640–42,065 / 42,280–43,135 / 43,320–43,990. Transcription automatique (faster-whisper `medium`, timeline 48 kHz) complète et dans l'ordre (artefacts `-é`/`-ée` et « Célule » dus au STT). « DACA » vs « Dakar » : l'analyse acoustique du mot (deux blocs /da.ka/ 48,83–49,02 et 49,10–49,26 s dans la source, burst vélaire 49,06–49,09 s, pas de frication finale nette de /ʁ/ ; STT « DACA » p ≈ 0,90–0,94) ne permet pas de trancher ; le script `voiceScripts` retient « Cabinet HC, Dakar, du diagnostic à l'influence. » (cohérent avec la carte « DAKAR, SÉNÉGAL » et le script Nora) ; « Sénégal » n'est pas prononcé.
@@ -118,7 +128,7 @@
 
 ## 1. Résumé exécutif
 
-Studio Motion HC est une application web de création de vidéos motion design « clé en main » pour des clients : 11 moteurs visuels, 11 presets prêts à l'emploi, édition directe sur le canvas, timeline, voix off (TTS Gemini, micro ou import), musique et SFX synthétisés, exports MP4 / WAV / ZIP.
+HC Motion X est une application web de création de vidéos motion design « clé en main » pour des clients : 11 moteurs visuels, 11 presets prêts à l'emploi, édition directe sur le canvas, timeline, voix off (TTS Gemini, micro ou import), musique et SFX synthétisés, exports MP4 / WAV / ZIP.
 
 **Verdict global : l'application fonctionne et impressionne sur le plan visuel et fonctionnel.** Le socle est solide : TypeScript compile sans erreur, le build de production passe, le serveur tourne en dev comme en prod, l'UI est riche et sans erreur console.
 
@@ -141,7 +151,7 @@ S'y ajoutent des sujets P1 : performances (re-render React à 60 Hz de composant
 
 | Élément | Valeur |
 |---|---|
-| Nom produit | **Studio Motion HC — Générateur de Vidéos Clients Instantané** |
+| Nom produit | **HC Motion X — Générateur de Vidéos Clients Instantané** (ex-« Studio Motion HC ») |
 | Origine | Application générée via Google AI Studio (`metadata.json`, app `87beda4f-97f2-420e-8857-704db65f7fe4`) |
 | Dossier | `HC creative house/cabinet-hc-—-présentation-motion-design` |
 | Dépôt Git | **aucun** (`.git` absent) |
@@ -512,7 +522,7 @@ Preset **Data Story & KPI (KORAPAY)**, 16:9, 45 s, avec audio :
 
 ## 11. Conclusion
 
-**Studio Motion HC est un produit ambitieux et déjà très abouti.** La promesse — produire une vidéo client complète, éditée directement sur l'image, avec voix, musique et export MP4 — est tenue dans les faits. Le code est propre, typé, cohérent, et l'expérience utilisateur est largement supérieure à celle d'un prototype.
+**HC Motion X est un produit ambitieux et déjà très abouti.** La promesse — produire une vidéo client complète, éditée directement sur l'image, avec voix, musique et export MP4 — est tenue dans les faits. Le code est propre, typé, cohérent, et l'expérience utilisateur est largement supérieure à celle d'un prototype.
 
 Les réserves sont moins fonctionnelles que « productisation » : installation fragile, fps surestimé, export de code incomplet, persistance légère, performance React perfectible et serveur à durcir. Ce sont des chantiers bien identifiés, pour la plupart de quelques heures à deux jours.
 

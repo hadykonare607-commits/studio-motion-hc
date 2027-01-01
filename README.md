@@ -1,6 +1,8 @@
-# Studio Motion HC — HD Creative House
+# HC Motion X — HD Creative House
 
 Générateur de vidéos motion design « clé en main » : 12 moteurs visuels, édition directe sur le canvas, timeline, voix off (Gemini TTS, micro ou import), musique et SFX synthétisés, moteur Motion 3D (WebGL, caméra, keyframes, footage), exports MP4 1080p / 4K, WAV et ZIP.
+
+> **Nom du logiciel : HC Motion X** (depuis le 01/01/2027 ; anciennement « Studio Motion HC »). Les identifiants techniques historiques sont conservés volontairement : clés `localStorage` (`studio_motion_hc_autosave_v1`, `studio_motion_hc_saved_v1`), base IndexedDB `studio-motion-hc-media`, identifiants de styles/presets, dépôt GitHub et service Render `studio-motion-hc` (`https://studio-motion-hc.onrender.com`).
 
 Application React 19 + Vite 8 + TypeScript + Tailwind 4 + Three.js servie par un serveur Express (`server.ts`). L'audit détaillé et les limites connues sont dans [`ETAT-DES-LIEUX.md`](ETAT-DES-LIEUX.md).
 
@@ -27,7 +29,7 @@ Node.js 24 est recommandé (Node 22.18+ fonctionne aussi). L'installation standa
 Le bouton **« Moteur 3D »** de la barre d'outils du canvas ouvre un panneau de composition 3D en perspective, superposée au modèle 2D (fond transparent) ou en plein écran (couleur de fond). Il fonctionne sans clé API.
 
 - **Calques** : texte 3D (contenu et couleur éditables), images et vidéos (footage) importées depuis le disque, avec fenêtre de présence début/fin, décalage source et lecture en boucle pour les vidéos. Ordre des calques, visibilité, duplication, suppression, remplacement du média.
-- **Scène exemple** : un clic crée une composition animée de démonstration (« HD CREATIVE HOUSE / STUDIO MOTION 3D ») avec caméra et keyframes.
+- **Scène exemple** : un clic crée une composition animée de démonstration (« HD CREATIVE HOUSE / HC MOTION X 3D ») avec caméra et keyframes.
 - **Caméra perspective** : position x/y/z, rotations x/y/z, champ de vision vertical (FOV) ; presets Orbite 360°, Zoom avant, Travelling et Réinitialiser.
 - **Keyframes** : 8 propriétés par calque (x, y, z, rotations x/y/z, échelle, opacité) et 7 propriétés de caméra. Sans piste, on règle la valeur de base ; dès qu'une propriété est animée, la modifier crée ou met à jour une clé au temps courant (auto-key, précision 0,01 s). Le losange ◆ ajoute ou supprime une clé au temps courant. Chaque clé propose 6 easeings : doux (in-out), linéaire, ralentit, accélère, expo rapide, palier (figé) ; l'easing d'une clé existante est conservé lors d'une mise à jour de valeur.
 - **Rendu** : Three.js dans un canvas WebGL dédié, composité à l'identique dans l'aperçu et dans l'export. Les 11 moteurs 2D existants restent inchangés quand aucune scène 3D n'est active.
@@ -86,7 +88,7 @@ Le serveur sert alors `dist/` et expose `/api/health` et `/api/voice/generate`.
 
 ## Déploiement Render
 
-Le fichier [`render.yaml`](render.yaml) décrit le service web `studio-motion-hc` (plan gratuit, région Francfort, Node 24) :
+Le fichier [`render.yaml`](render.yaml) décrit le service web `studio-motion-hc` (nom d'infrastructure conservé ; le logiciel s'affiche « HC Motion X ») — plan gratuit, région Francfort, Node 24 :
 
 - build : `npm install --include=dev && npm run build`
 - start : `NODE_ENV=production npm start`
